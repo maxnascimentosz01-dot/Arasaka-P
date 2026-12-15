@@ -7450,7 +7450,6 @@ local function MountBossDamageTeam(Core,p,report)
         local team=best(pets,capacity());local aura=best(auras,1)[1]
         if #team==0 then team=saved.pets end
         if Core.BossEventMode=="Natal" then team=saved.pets end
-        if Core.BossEventMode~="Natal" then status("Equipando o time de dano; aguardando confirmação do jogo...") end
         if Core.BossEventMode~="Natal" and not switchDamagePets(team,abort,options and options.UnequipBeforeJump and not saved.petAttempted)then
             saved.petAttempted=true
             status("Troca de pets pendente; a próxima tentativa continua sem reiniciar o pulo.")
@@ -7828,9 +7827,11 @@ end
             bossSequence.Index=candidate.Index+1;bossSequence.Candidate=nil
             if bossSequence.Index>#bossSequence.Keys then return nil end
         end
-        local key=bossSequence.Keys[bossSequence.Index]
-        local position,target=getBossTargetPositionForKey(key)
-        if position and target then bossSequence.Candidate={Key=key,Index=bossSequence.Index,Target=target};return position,target end
+        for i=bossSequence.Index,#bossSequence.Keys do
+            local key=bossSequence.Keys[i]
+            local position,target=getBossTargetPositionForKey(key)
+            if position and target then bossSequence.Index=i;bossSequence.Candidate={Key=key,Index=i,Target=target};return position,target end
+        end
         return nil
     end
 
