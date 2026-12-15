@@ -7425,7 +7425,7 @@ local function MountBossDamageTeam(Core,p,report)
         end
         local saved=ctrl.Snapshot
         if saved.prepareCharacter~=char then saved.prepareCharacter=char;saved.detached=false;saved.jumpStarted=false end
-        if not saved.detached then
+        if not saved.detached and Core.BossEventMode~="Natal" then
             if not saved.jumpStarted then
                 saved.jumpStarted=true
                 status("Saindo do treino antes de preparar o time de dano...")
@@ -7449,8 +7449,9 @@ local function MountBossDamageTeam(Core,p,report)
         end
         local team=best(pets,capacity());local aura=best(auras,1)[1]
         if #team==0 then team=saved.pets end
-        status("Equipando o time de dano; aguardando confirmação do jogo...")
-        if not switchDamagePets(team,abort,options and options.UnequipBeforeJump and not saved.petAttempted)then
+        if Core.BossEventMode=="Natal" then team=saved.pets end
+        if Core.BossEventMode~="Natal" then status("Equipando o time de dano; aguardando confirmação do jogo...") end
+        if Core.BossEventMode~="Natal" and not switchDamagePets(team,abort,options and options.UnequipBeforeJump and not saved.petAttempted)then
             saved.petAttempted=true
             status("Troca de pets pendente; a próxima tentativa continua sem reiniciar o pulo.")
             return false
@@ -7491,7 +7492,7 @@ local function MountBossDamageTeam(Core,p,report)
         root.Anchored=false;hum.PlatformStand=false;hum:UnequipTools()
         root.CFrame=saved.position;root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
         task.wait(.25)
-        if not switchDamagePets(saved.pets,abort,false)then status("Time anterior ainda não confirmado.");return false end
+        if Core.BossEventMode~="Natal" and not switchDamagePets(saved.pets,abort,false)then status("Time anterior ainda não confirmado.");return false end
         if not auraAction(saved.aura,abort)then return false end
         local final=equipped();if not final or #final~=#saved.pets then return false end
         if(root.Position-saved.position.Position).Magnitude>15 then root.CFrame=saved.position end
@@ -7921,6 +7922,7 @@ end
         releaseBossChestHold()
     end
     local function pauseAllFarmsForBoss()
+        if Core.BossEventMode=="Natal" then return end
         Core.BossFarmPaused=true
         if bossFarmPauseSnapshot then return end
         pcall(CaptureBossReturnContext)
@@ -8301,6 +8303,7 @@ end
         DamageTeam.Enabled=true
         autoFarmActive = enabled
         if enabled then bossEventMode = mode else bossRuntimeEpoch += 1;resetBossSelectionSequence() end
+        Core.BossEventMode = bossEventMode
         if not enabled then
             btnFarm.Text = "AUTO FARM BOSS: OFF 🔴"
             btnFarm.BackgroundColor3 = Color3.fromRGB(180,30,30)
