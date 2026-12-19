@@ -64,7 +64,7 @@ local Core = {
         memPauseHud = false,
     },
     MemAuditCounters = { noticesPoll = 0, shopQueries = 0, shopRebuilds = 0, watchedButtons = 0 },
-    Version = "Premium Plus 5G Pro Max Ultra Deluxe Edition",
+    Version = "Dezembro 2",
     StartedAt = os.clock(),
 }
 local UI = { Name = "UI" }
@@ -1725,7 +1725,7 @@ end
 local ArasakaDev=(function()
     local D={OwnerId=2391832464}
     D.IsOwner=player.UserId==D.OwnerId
-    local verified={[4490224998]=true,[2391832464]=true,[2666151338]=true,[1482534029]=true}
+    local verified={[4490224998]=true,[2391832464]=true,[2666151338]=true,[1482534029]=true,[1207171299]=true}
     local registry=setmetatable({},{__mode="k"})
     local function escape(s)
         return tostring(s):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"):gsub('"',"&quot;")
