@@ -7082,8 +7082,8 @@ btnConfigRebirth.Activated:Connect(function()
 -- Adaptive Fast Rep behavior from the supplied Strength (Auto) implementation.
 local A={}
 function A.New(now)
-    return{initialSendRate=300,maxSendRate=480,sendRate=300,maxBurst=24,Tokens=0,LastAt=now,
-        pingLimit=350,resumePing=300,recoverySeconds=2,rampInterval=2,rampStep=25,
+    return{initialSendRate=300,maxSendRate=450,sendRate=300,maxBurst=24,Tokens=0,LastAt=now,
+        pingLimit=600,resumePing=450,recoverySeconds=2,rampInterval=2,rampStep=25,
         minAdaptiveRate=450,fineRampStep=2,backoffStep=4,learnedLimit=false,
         lastPingSampleAt=now,lastPingSample=nil,lastPingRise=0,stableInterval=60,
         stableStep=2,stableSince=now,pingPaused=false,lastRampAt=now}
@@ -7096,7 +7096,7 @@ function A.Update(tab,now,ping)
         tab.lastPingRise=tab.lastPingSample and ping-tab.lastPingSample or 0
         tab.lastPingSample=ping;tab.lastPingSampleAt=now
     end
-    if not ping or ping>tab.pingLimit then
+    if ping and ping>tab.pingLimit then
         if not tab.pingPaused then
             tab.sendRate=math.max(math.min(tab.minAdaptiveRate,tab.sendRate),tab.sendRate-tab.backoffStep)
             tab.learnedLimit=true
