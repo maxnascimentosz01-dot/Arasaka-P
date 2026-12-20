@@ -509,7 +509,6 @@ local FOLD_ACCENTS = {
 -- New UI vocabulary, shared with the existing language engine.
 do
     table.insert(TRANSLATIONS["en"],{"RANKING // COMUNIDADE ARASAKA","RANKING // ARASAKA COMMUNITY"})
-    table.insert(TRANSLATIONS["en"],{"Recordes registrados • inativos saem após 72h","Recorded peaks • inactive entries expire after 72h"})
     table.insert(TRANSLATIONS["en"],{"Renascimentos","Rebirths"})
     table.insert(TRANSLATIONS["en"],{"Brawls","Brawls"})
     table.insert(TRANSLATIONS["en"],{"Kills","Kills"})
@@ -4274,7 +4273,6 @@ local function MountRanking(tab,Core,player,edition)
   return make("TextLabel",{Text=text,Position=pos,Size=size,TextSize=font or 14,Font=Enum.Font.GothamBold,TextColor3=Color3.fromRGB(235,235,240),BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,RichText=false},parent or tab)
  end
  label("RANKING // COMUNIDADE ARASAKA",UDim2.fromOffset(12,7),UDim2.new(1,-24,0,28),16).TextColor3=red
- label("Recordes registrados • inativos saem após 72h",UDim2.fromOffset(12,37),UDim2.new(1,-24,0,24),12)
  local status=label("Conectando ao ranking...",UDim2.fromOffset(12,66),UDim2.new(1,-24,0,35),12)
  local nav=make("ScrollingFrame",{Name="RankingCategories",Position=UDim2.fromOffset(12,108),Size=UDim2.new(1,-24,0,45),BackgroundTransparency=1,BorderSizePixel=0,ScrollingDirection=Enum.ScrollingDirection.X,ScrollingEnabled=true,ElasticBehavior=Enum.ElasticBehavior.Never,ScrollBarThickness=touch and 5 or 3,AutomaticCanvasSize=Enum.AutomaticSize.X,CanvasSize=UDim2.new(),Active=true},tab)
  make("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},nav)
