@@ -5707,6 +5707,138 @@ end)()
     updateNatalShopControls()
 -- ARASAKA_NATAL_AUTOSHOP_END
 
+    -- ARASAKA_CHRISTMAS_PASS_BEGIN
+    do
+        local passSection = Instance.new("TextLabel", natalScroll)
+        passSection.Name = "ChristmasPassSection"
+        passSection.LayoutOrder = 20
+        passSection.Size = UDim2.new(1, -6, 0, 26)
+        passSection.BackgroundTransparency = 1
+        passSection.Text = "PASSE NATAL"
+        passSection.TextColor3 = Color3.fromRGB(205, 205, 205)
+        passSection.Font = Enum.Font.GothamBold
+        passSection.TextSize = 12
+        passSection.TextXAlignment = Enum.TextXAlignment.Left
+
+        local passRemote = ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("christmasPassRemote")
+        local passEnabled = {Prestige = false, Missions = false, Rewards = false}
+        local passBusy = false
+        local passNextRequest = 0
+
+        local function setPassButton(button, enabled)
+            button.Text = button:GetAttribute("PassLabel") .. (enabled and ": ON 🟢" or ": OFF 🔴")
+            button.BackgroundColor3 = enabled and Color3.fromRGB(40, 15, 15) or Color3.fromRGB(14, 14, 14)
+        end
+
+        local btnPassPrestige = CriarBotaoFarmScroll(natalScroll, "PRESTIGE AUTOMATICO", 21)
+        local btnPassMissions = CriarBotaoFarmScroll(natalScroll, "MISSOES AUTOMATICAS", 22)
+        local btnPassRewards = CriarBotaoFarmScroll(natalScroll, "COLETAR RECOMPENSAS", 23)
+        btnPassPrestige:SetAttribute("PassLabel", "PRESTIGE AUTOMATICO")
+        btnPassMissions:SetAttribute("PassLabel", "MISSOES AUTOMATICAS")
+        btnPassRewards:SetAttribute("PassLabel", "COLETAR RECOMPENSAS")
+
+        local function passInvoke(action, a, b)
+            if passBusy then return nil end
+            passBusy = true
+            local now = os.clock()
+            if now < passNextRequest then task.wait(passNextRequest - now) end
+            local ok, result = pcall(function()
+                if a ~= nil and b ~= nil then
+                    return passRemote:InvokeServer(action, a, b)
+                elseif a ~= nil then
+                    return passRemote:InvokeServer(action, a)
+                end
+                return passRemote:InvokeServer(action)
+            end)
+            passBusy = false
+            passNextRequest = os.clock() + 1
+            return ok and result or nil
+        end
+
+        local function passGetState()
+            local result = passInvoke("GetState")
+            if type(result) == "table" and result.Ok and type(result.State) == "table" then
+                return result.State
+            end
+            return nil
+        end
+
+        local function passCollectMissions(state)
+            for _, field in ipairs({"Daily", "Season"}) do
+                local quests = state[field]
+                if type(quests) == "table" then
+                    for _, quest in pairs(quests) do
+                        if type(quest) == "table" and quest.Category and quest.Key
+                            and (quest.Progress or 0) >= (quest.Count or math.huge)
+                            and not quest.Claimed then
+                            passInvoke("ClaimQuest", quest.Category, quest.Key)
+                        end
+                    end
+                end
+            end
+        end
+
+        local function passCollectRewards(state)
+            for tier = 1, 25 do
+                passInvoke("ClaimTier", "Free", tier)
+                if state.Premium then
+                    passInvoke("ClaimTier", "Premium", tier)
+                end
+            end
+        end
+
+        local function passPrestige(state)
+            if (state.Prestige or 0) < 3 and (state.Exp or 0) >= 25000 then
+                passInvoke("Prestige")
+            end
+        end
+
+        local passButtons = {
+            [btnPassPrestige] = "Prestige",
+            [btnPassMissions] = "Missions",
+            [btnPassRewards] = "Rewards",
+        }
+
+        for button, key in pairs(passButtons) do
+            setPassButton(button, false)
+            Core:TrackConnection("UI", button.Activated:Connect(function()
+                playClickSound()
+                if key == "Prestige" then
+                    passEnabled.Prestige = not passEnabled.Prestige
+                    setPassButton(button, passEnabled.Prestige)
+                elseif key == "Missions" then
+                    passEnabled.Missions = not passEnabled.Missions
+                    setPassButton(button, passEnabled.Missions)
+                else
+                    passEnabled.Rewards = not passEnabled.Rewards
+                    setPassButton(button, passEnabled.Rewards)
+                end
+            end))
+        end
+
+        Core:StartWorker("ChristmasPassAuto", function(isAlive)
+            while isAlive() and Core:IsAlive() do
+                if passEnabled.Prestige or passEnabled.Missions or passEnabled.Rewards then
+                    local state = passGetState()
+                    if state then
+                        if passEnabled.Missions then passCollectMissions(state) end
+                        if passEnabled.Rewards then passCollectRewards(state) end
+                        if passEnabled.Prestige then passPrestige(state) end
+                    end
+                end
+                task.wait(5)
+            end
+        end)
+
+        Core:AddCleanup("ChristmasPassAuto", function()
+            passEnabled.Prestige = false
+            passEnabled.Missions = false
+            passEnabled.Rewards = false
+            Core:StopWorker("ChristmasPassAuto")
+        end)
+    end
+    -- ARASAKA_CHRISTMAS_PASS_END
+
     local autoFarmActive, autoRepsActive, autoUnifiedFarmActive, travarLocalActive = false, false, false, false
     local btnNatalCorridorTest = CriarBotaoFarmScroll(natalScroll, "AUTO BOSS CORREDOR // TESTE", 9)
     local natalCorridorTestStatus = Instance.new("TextLabel", natalScroll)
