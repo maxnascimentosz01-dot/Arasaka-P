@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local VirtualUser = game:GetService("VirtualUser")
 local TeleportService = game:GetService("TeleportService")
+local CollectionService = game:GetService("CollectionService")
 local player = Players.LocalPlayer
 
 local CHRISTMAS_BOSSES = {
@@ -3096,7 +3097,6 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback)
                 username.Font=Enum.Font.Gotham;username.TextSize=12;username.TextXAlignment=Enum.TextXAlignment.Left
             end
         end
-
         table.insert(dropConnections, itemBtn.MouseEnter:Connect(function()
             itemBtn.BackgroundColor3 = Color3.fromRGB(34, 9, 9)
             itemLine.BackgroundColor3 = Color3.fromRGB(215, 50, 50)
@@ -5707,138 +5707,6 @@ end)()
     updateNatalShopControls()
 -- ARASAKA_NATAL_AUTOSHOP_END
 
-    -- ARASAKA_CHRISTMAS_PASS_BEGIN
-    do
-        local passSection = Instance.new("TextLabel", natalScroll)
-        passSection.Name = "ChristmasPassSection"
-        passSection.LayoutOrder = 20
-        passSection.Size = UDim2.new(1, -6, 0, 26)
-        passSection.BackgroundTransparency = 1
-        passSection.Text = "PASSE NATAL"
-        passSection.TextColor3 = Color3.fromRGB(205, 205, 205)
-        passSection.Font = Enum.Font.GothamBold
-        passSection.TextSize = 12
-        passSection.TextXAlignment = Enum.TextXAlignment.Left
-
-        local passRemote = ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("christmasPassRemote")
-        local passEnabled = {Prestige = false, Missions = false, Rewards = false}
-        local passBusy = false
-        local passNextRequest = 0
-
-        local function setPassButton(button, enabled)
-            button.Text = button:GetAttribute("PassLabel") .. (enabled and ": ON 🟢" or ": OFF 🔴")
-            button.BackgroundColor3 = enabled and Color3.fromRGB(40, 15, 15) or Color3.fromRGB(14, 14, 14)
-        end
-
-        local btnPassPrestige = CriarBotaoFarmScroll(natalScroll, "PRESTIGE AUTOMATICO", 21)
-        local btnPassMissions = CriarBotaoFarmScroll(natalScroll, "MISSOES AUTOMATICAS", 22)
-        local btnPassRewards = CriarBotaoFarmScroll(natalScroll, "COLETAR RECOMPENSAS", 23)
-        btnPassPrestige:SetAttribute("PassLabel", "PRESTIGE AUTOMATICO")
-        btnPassMissions:SetAttribute("PassLabel", "MISSOES AUTOMATICAS")
-        btnPassRewards:SetAttribute("PassLabel", "COLETAR RECOMPENSAS")
-
-        local function passInvoke(action, a, b)
-            if passBusy then return nil end
-            passBusy = true
-            local now = os.clock()
-            if now < passNextRequest then task.wait(passNextRequest - now) end
-            local ok, result = pcall(function()
-                if a ~= nil and b ~= nil then
-                    return passRemote:InvokeServer(action, a, b)
-                elseif a ~= nil then
-                    return passRemote:InvokeServer(action, a)
-                end
-                return passRemote:InvokeServer(action)
-            end)
-            passBusy = false
-            passNextRequest = os.clock() + 1
-            return ok and result or nil
-        end
-
-        local function passGetState()
-            local result = passInvoke("GetState")
-            if type(result) == "table" and result.Ok and type(result.State) == "table" then
-                return result.State
-            end
-            return nil
-        end
-
-        local function passCollectMissions(state)
-            for _, field in ipairs({"Daily", "Season"}) do
-                local quests = state[field]
-                if type(quests) == "table" then
-                    for _, quest in pairs(quests) do
-                        if type(quest) == "table" and quest.Category and quest.Key
-                            and (quest.Progress or 0) >= (quest.Count or math.huge)
-                            and not quest.Claimed then
-                            passInvoke("ClaimQuest", quest.Category, quest.Key)
-                        end
-                    end
-                end
-            end
-        end
-
-        local function passCollectRewards(state)
-            for tier = 1, 25 do
-                passInvoke("ClaimTier", "Free", tier)
-                if state.Premium then
-                    passInvoke("ClaimTier", "Premium", tier)
-                end
-            end
-        end
-
-        local function passPrestige(state)
-            if (state.Prestige or 0) < 3 and (state.Exp or 0) >= 25000 then
-                passInvoke("Prestige")
-            end
-        end
-
-        local passButtons = {
-            [btnPassPrestige] = "Prestige",
-            [btnPassMissions] = "Missions",
-            [btnPassRewards] = "Rewards",
-        }
-
-        for button, key in pairs(passButtons) do
-            setPassButton(button, false)
-            Core:TrackConnection("UI", button.Activated:Connect(function()
-                playClickSound()
-                if key == "Prestige" then
-                    passEnabled.Prestige = not passEnabled.Prestige
-                    setPassButton(button, passEnabled.Prestige)
-                elseif key == "Missions" then
-                    passEnabled.Missions = not passEnabled.Missions
-                    setPassButton(button, passEnabled.Missions)
-                else
-                    passEnabled.Rewards = not passEnabled.Rewards
-                    setPassButton(button, passEnabled.Rewards)
-                end
-            end))
-        end
-
-        Core:StartWorker("ChristmasPassAuto", function(isAlive)
-            while isAlive() and Core:IsAlive() do
-                if passEnabled.Prestige or passEnabled.Missions or passEnabled.Rewards then
-                    local state = passGetState()
-                    if state then
-                        if passEnabled.Missions then passCollectMissions(state) end
-                        if passEnabled.Rewards then passCollectRewards(state) end
-                        if passEnabled.Prestige then passPrestige(state) end
-                    end
-                end
-                task.wait(5)
-            end
-        end)
-
-        Core:AddCleanup("ChristmasPassAuto", function()
-            passEnabled.Prestige = false
-            passEnabled.Missions = false
-            passEnabled.Rewards = false
-            Core:StopWorker("ChristmasPassAuto")
-        end)
-    end
-    -- ARASAKA_CHRISTMAS_PASS_END
-
     local autoFarmActive, autoRepsActive, autoUnifiedFarmActive, travarLocalActive = false, false, false, false
     local btnNatalCorridorTest = CriarBotaoFarmScroll(natalScroll, "AUTO BOSS CORREDOR // TESTE", 9)
     local natalCorridorTestStatus = Instance.new("TextLabel", natalScroll)
@@ -5857,6 +5725,320 @@ end)()
         btnNatalCorridorTest.BackgroundColor3 = natalCorridorTestActive and Color3.fromRGB(40, 160, 40) or Color3.fromRGB(180, 30, 30)
     end
     updateNatalCorridorTestButton()
+
+    -- ARASAKA_NORTHEN_LIGHTS_AUTO_BEGIN
+    local NL_MACHINE_TAG = "TimedEventMachine"
+    local NL_EVENT_ID = "NorthernLights"
+    local nlAutoActive = false
+    local nlGeneration = 0
+    local btnNatalLightsAuto = CriarBotaoFarmScroll(natalScroll, "NORTHEN LIGHTS AUTO", 11)
+    local natalLightsStatus = Instance.new("TextLabel", natalScroll)
+    natalLightsStatus.Name = "NatalLightsStatus"; natalLightsStatus.LayoutOrder = 12
+    natalLightsStatus.Size = UDim2.new(1, -6, 0, 44); natalLightsStatus.BackgroundTransparency = 1
+    natalLightsStatus.Text = "Northen Lights Auto: OFF. Ative para ir a maquina do evento e voltar ao peso depois."
+    natalLightsStatus.TextColor3 = Color3.fromRGB(170, 170, 178); natalLightsStatus.Font = Enum.Font.Gotham
+    natalLightsStatus.TextSize = 11; natalLightsStatus.TextWrapped = true
+    natalLightsStatus.TextXAlignment = Enum.TextXAlignment.Left; natalLightsStatus.TextYAlignment = Enum.TextYAlignment.Center
+    local function setNLStatus(text)
+        pcall(function() if natalLightsStatus.Parent then natalLightsStatus.Text = text end end)
+    end
+    local function updateNatalLightsButton()
+        btnNatalLightsAuto.Text = nlAutoActive and "NORTHEN LIGHTS AUTO: ON" or "NORTHEN LIGHTS AUTO: OFF"
+        btnNatalLightsAuto.BackgroundColor3 = nlAutoActive and Color3.fromRGB(40, 160, 40) or Color3.fromRGB(14, 14, 14)
+    end
+    updateNatalLightsButton()
+
+    local NL_TE = nil
+    local function nlGetTimedEvents()
+        if NL_TE == nil then
+            local ok, mod = pcall(function()
+                return require(ReplicatedStorage.shared.modules.TimedEvents)
+            end)
+            if ok and type(mod) == "table" then NL_TE = mod end
+        end
+        return NL_TE
+    end
+    local function nlGetStatus()
+        local TE = nlGetTimedEvents()
+        if not TE then return nil end
+        local ok, ev = pcall(function() return TE.Get("NorthernLights") end)
+        if not ok or not ev then return nil end
+        local now = workspace:GetServerTimeNow()
+        local ok2, st = pcall(function() return TE.GetStatus(ev, now) end)
+        if not ok2 or type(st) ~= "table" then return nil end
+        local active = false
+        pcall(function() active = TE.IsActive(ev, now) == true end)
+        st.ActiveNow = active
+        st.Now = now
+        return st
+    end
+    local function nlCollectMachines()
+        local list = {}
+        local ok, tagged = pcall(function()
+            return CollectionService:GetTagged(NL_MACHINE_TAG)
+        end)
+        if not ok or type(tagged) ~= "table" then return list end
+        for _, m in ipairs(tagged) do
+            if m and m:IsA("Model") and m:IsDescendantOf(workspace) then
+                local id = m:GetAttribute("TimedEventId")
+                if id == nil or id == NL_EVENT_ID then
+                    table.insert(list, m)
+                end
+            end
+        end
+        return list
+    end
+    local function nlMachineSeat(m)
+        local seat = m:FindFirstChild("interactSeat", true)
+        if seat and seat:IsA("Seat") then return seat end
+        seat = m:FindFirstChildWhichIsA("Seat", true)
+        if seat then return seat end
+        local part = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+        return part
+    end
+    local function nlMachinePos(m)
+        local seat = nlMachineSeat(m)
+        if seat then return seat.Position, seat end
+        local ok, cf = pcall(function() return m:GetPivot() end)
+        if ok and cf then return cf.Position, nil end
+        return nil, nil
+    end
+    local function nlNearestMachine()
+        local char = player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local best, bestD = nil, math.huge
+        for _, m in ipairs(nlCollectMachines()) do
+            local pos = nlMachinePos(m)
+            if pos then
+                local d = hrp and (hrp.Position - pos).Magnitude or 0
+                if d < bestD then bestD = d; best = m end
+            end
+        end
+        return best, bestD
+    end
+    local function nlIsMountedOn(machine)
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hum then return false end
+        local mi = player:FindFirstChild("machineInUse")
+        local mv = mi and mi.Value
+        if mv and mv.Parent then
+            if not machine or mv.Parent == machine or mv:IsDescendantOf(machine) then return true end
+        end
+        if machine then
+            if hum.SeatPart and hum.SeatPart:IsDescendantOf(machine) then return true end
+            if char:GetAttribute("MachineStandingMount") == true or char:GetAttribute("MachineScaleFrozen") == true then
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                local pos = nlMachinePos(machine)
+                if hrp and pos and (hrp.Position - pos).Magnitude <= 20 then return true end
+            end
+        end
+        return false
+    end
+    local function nlMountedAnywhere()
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hum then return false end
+        local mi = player:FindFirstChild("machineInUse")
+        local belt = player:FindFirstChild("treadmillInUse")
+        return hum.SeatPart ~= nil or (mi and mi.Value ~= nil) or (belt and belt.Value ~= nil)
+            or char:GetAttribute("MachineStandingMount") == true or char:GetAttribute("MachineScaleFrozen") == true
+    end
+    local function nlPressE()
+        pcall(function()
+            local vim = game:GetService("VirtualInputManager")
+            vim:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+            task.wait(0.08)
+            vim:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        end)
+    end
+    local function nlTeleportToMachine(machine, abort)
+        if not machine or not machine:IsDescendantOf(workspace) then return false end
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp or hum.Health <= 0 then return false end
+        local pos, seat = nlMachinePos(machine)
+        if not pos then return false end
+        if nlMountedAnywhere() then
+            pcall(function() hum.Jump = true; hum.Sit = false; hum:ChangeState(Enum.HumanoidStateType.Jumping); hum:UnequipTools() end)
+            local belt = player:FindFirstChild("treadmillInUse")
+            if belt and belt.Value ~= nil then
+                pcall(function() hrp.CFrame = hrp.CFrame + Vector3.new(12, 12, 0) end)
+            end
+            local deadline = os.clock() + 2.5
+            while os.clock() < deadline and nlMountedAnywhere() do
+                if abort and abort() then return false end
+                task.wait(0.08)
+            end
+            if nlMountedAnywhere() then return false end
+        end
+        if abort and abort() then return false end
+        local c2 = player.Character
+        hum = c2 and c2:FindFirstChildOfClass("Humanoid")
+        hrp = c2 and c2:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp then return false end
+        pcall(function() hum:UnequipTools() end)
+        task.wait(0.15)
+        c2 = player.Character
+        hum = c2 and c2:FindFirstChildOfClass("Humanoid")
+        hrp = c2 and c2:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp then return false end
+        hrp.Anchored = false; hum.PlatformStand = false
+        hrp.CFrame = CFrame.new(pos + Vector3.new(0, 3.2, 0))
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        task.wait(0.35)
+        for _ = 1, 14 do
+            if abort and abort() then return false end
+            if nlIsMountedOn(machine) then return true end
+            c2 = player.Character
+            hum = c2 and c2:FindFirstChildOfClass("Humanoid")
+            hrp = c2 and c2:FindFirstChild("HumanoidRootPart")
+            if not hum or not hrp or hum.Health <= 0 then return false end
+            local p2 = nlMachinePos(machine)
+            if p2 and (hrp.Position - (p2 + Vector3.new(0, 3.2, 0))).Magnitude > 12 then
+                hrp.CFrame = CFrame.new(p2 + Vector3.new(0, 3.2, 0))
+                hrp.AssemblyLinearVelocity = Vector3.zero
+                task.wait(0.25)
+            end
+            nlPressE()
+            task.wait(0.35)
+        end
+        return nlIsMountedOn(machine)
+    end
+    local NL_REP_INTERVAL = 0.12
+    local function nlRunSession(firstMachine, generation)
+        if PauseFarmsForQuest() == false then return false end
+        local function cancelled()
+            return not Core:IsAlive() or nlGeneration ~= generation or not nlAutoActive
+        end
+        local ok, err = pcall(function()
+            setNLStatus("Evento Northern Lights ativo! Saindo do peso e indo para a maquina...")
+            local machine = firstMachine
+            local mounted = false
+            for attempt = 1, 6 do
+                if cancelled() then break end
+                local ms = nlCollectMachines()
+                if #ms == 0 then break end
+                local m = nlNearestMachine()
+                if not m then m = machine end
+                if not m then break end
+                if nlTeleportToMachine(m, cancelled) then
+                    mounted = true
+                    machine = m
+                    break
+                end
+                setNLStatus("Tentando montar na maquina do evento (" .. attempt .. "/6)...")
+                task.wait(0.5)
+            end
+            if not mounted then
+                setNLStatus("Nao consegui montar na maquina do evento. Tentando de novo...")
+                return
+            end
+            setNLStatus("Treinando na maquina do Northern Lights. Ficando ate o evento acabar.")
+            local nextRep = 0
+            while not cancelled() do
+                local st = nlGetStatus()
+                local active = st and st.ActiveNow == true
+                local ms = nlCollectMachines()
+                if not active or #ms == 0 or not machine or not machine:IsDescendantOf(workspace) then break end
+                local c2 = player.Character
+                local h2 = c2 and c2:FindFirstChildOfClass("Humanoid")
+                if not h2 or h2.Health <= 0 then
+                    setNLStatus("Personagem morreu; aguardando respawn...")
+                    task.wait(0.5)
+                else
+                    if not nlIsMountedOn(machine) then
+                        nlTeleportToMachine(machine, cancelled)
+                    end
+                    local now = os.clock()
+                    if now >= nextRep then
+                        nextRep = now + NL_REP_INTERVAL
+                        local ev = Utils.GetMuscleEvent(player)
+                        local seat = nlMachineSeat(machine)
+                        if ev then
+                            pcall(function()
+                                if seat and seat.Parent then ev:FireServer("rep", seat) else ev:FireServer("rep") end
+                            end)
+                        end
+                    end
+                    task.wait(0.05)
+                end
+            end
+            setNLStatus("Evento Northern Lights terminou. Voltando ao peso/treino anterior...")
+        end)
+        if not ok then
+            warn("[ARASAKA][WORKER:Farms.NorthernLightsAuto] Erro na sessao:", err)
+        end
+        local restored = false
+        for _ = 1, 3 do
+            if Core:IsAlive() then
+                local rOk, rRes = pcall(function()
+                    return RestoreQuestFarmContext(function() return not Core:IsAlive() end)
+                end)
+                if rOk and rRes then restored = true; break end
+            end
+            task.wait(0.5)
+        end
+        pcall(ResumeFarmsAfterQuest)
+        if restored then
+            pcall(function() Core:VerifyTrainingReturn(player, nil) end)
+
+            setNLStatus("Voltou ao peso/treino anterior. Northern Lights Auto aguardando o proximo evento.")
+        else
+            setNLStatus("Evento terminou; retorno ao peso anterior nao confirmado.")
+        end
+        return restored
+    end
+    local function nlStartWorker()
+        local generation = nlGeneration
+        local started = Core:StartWorker("Farms.NorthernLightsAuto", function(isAlive)
+            while isAlive() and nlAutoActive and nlGeneration == generation do
+                local st = nlGetStatus()
+                if st and st.ActiveNow == true then
+                    local ms = nlCollectMachines()
+                    if #ms > 0 then
+                        nlRunSession(nlNearestMachine(), generation)
+                        task.wait(0.5)
+                    else
+                        setNLStatus("Evento ativo, aguardando a maquina do Northern Lights aparecer...")
+                        task.wait(0.5)
+                    end
+                else
+                    local now = st and st.Now or workspace:GetServerTimeNow()
+                    if st and st.StartsAt and st.StartsAt < math.huge then
+                        local untilStart = math.max(0, st.StartsAt - now)
+                        if st.Phase == "Warning" then
+                            setNLStatus(string.format("Northern Lights comeca em %ds. Aguardando a maquina...", math.floor(untilStart)))
+                        else
+                            setNLStatus(string.format("Northern Lights Auto: aguardando evento (em %dm %02ds).", math.floor(untilStart / 60), math.floor(untilStart % 60)))
+                        end
+                    else
+                        setNLStatus("Northern Lights Auto: aguardando evento...")
+                    end
+                    task.wait(1)
+                end
+            end
+        end)
+        if not started then
+            setNLStatus("Nao foi possivel iniciar o worker do Northern Lights Auto.")
+        end
+    end
+    btnNatalLightsAuto.Activated:Connect(function()
+        playClickSound()
+        nlAutoActive = not nlAutoActive
+        nlGeneration += 1
+        updateNatalLightsButton()
+        if nlAutoActive then
+            setNLStatus("Northern Lights Auto: ON. Procurando o evento...")
+            nlStartWorker()
+        else
+            Core:StopWorker("Farms.NorthernLightsAuto")
+            setNLStatus("Northern Lights Auto: OFF.")
+        end
+    end)
+    -- ARASAKA_NORTHEN_LIGHTS_AUTO_END
 
     local bossEventMode = "Normal"
     local bossRuntimeEpoch = 0
@@ -11144,6 +11326,311 @@ local mounted = humanoid.SeatPart ~= nil or character:GetAttribute("MachineStand
             end
         end)
     end)()
+
+    CriarSecaoTitulo("💰 Venda automática:", 9)
+    local sellPetNames, sellAuraNames, sellAuraLabels = {}, {}, {}
+    local sellActive, sentPetsTotal, sentAurasTotal, preferAuraNext = false, 0, 0, false
+    local function selectedCount(selection)
+        local count = 0
+        for _, selected in pairs(selection) do
+            if selected then count += 1 end
+        end
+        return count
+    end
+    local btnChooseSellPets = Instance.new("TextButton", petScroll)
+    btnChooseSellPets.LayoutOrder = 10
+    btnChooseSellPets.Size = UDim2.new(1, -6, 0, 28)
+    btnChooseSellPets.BackgroundColor3 = Color3.fromRGB(33, 44, 59)
+    btnChooseSellPets.Text = "Escolher pets p/ vender: 0"
+    btnChooseSellPets.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btnChooseSellPets.Font = Enum.Font.GothamBold
+    btnChooseSellPets.TextSize = 11
+    Instance.new("UICorner", btnChooseSellPets).CornerRadius = UDim.new(0, 4)
+    local btnChooseSellAuras = Instance.new("TextButton", petScroll)
+    btnChooseSellAuras.LayoutOrder = 11
+    btnChooseSellAuras.Size = UDim2.new(1, -6, 0, 28)
+    btnChooseSellAuras.BackgroundColor3 = Color3.fromRGB(33, 44, 59)
+    btnChooseSellAuras.Text = "Escolher auras p/ vender: 0"
+    btnChooseSellAuras.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btnChooseSellAuras.Font = Enum.Font.GothamBold
+    btnChooseSellAuras.TextSize = 11
+    Instance.new("UICorner", btnChooseSellAuras).CornerRadius = UDim.new(0, 4)
+    local btnAutoSell = Instance.new("TextButton", petScroll)
+    btnAutoSell.LayoutOrder = 12
+    btnAutoSell.Size = UDim2.new(1, -6, 0, 28)
+    btnAutoSell.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+    btnAutoSell.Text = "Auto vender: OFF 🔴"
+    btnAutoSell.TextColor3 = Color3.new(1, 1, 1)
+    btnAutoSell.Font = Enum.Font.GothamBold
+    btnAutoSell.TextSize = 11
+    Instance.new("UICorner", btnAutoSell).CornerRadius = UDim.new(0, 4)
+    local sellStatus = Instance.new("TextLabel", petScroll)
+    sellStatus.LayoutOrder = 0
+    sellStatus.Size = UDim2.new(1, -6, 0, 48)
+    sellStatus.BackgroundColor3 = Color3.fromRGB(25, 27, 34)
+    sellStatus.BackgroundTransparency = 0
+    sellStatus.Font = Enum.Font.Gotham
+    sellStatus.TextSize = 12
+    sellStatus.TextWrapped = true
+    sellStatus.TextXAlignment = Enum.TextXAlignment.Left
+    sellStatus.TextYAlignment = Enum.TextYAlignment.Center
+    sellStatus.TextColor3 = Color3.fromRGB(190, 195, 205)
+    sellStatus.Text = "Status: aguardando seleção de pets e/ou auras."
+    Instance.new("UICorner", sellStatus).CornerRadius = UDim.new(0, 8)
+    local sellStatusPadding = Instance.new("UIPadding", sellStatus)
+    sellStatusPadding.PaddingLeft = UDim.new(0, 10)
+    sellStatusPadding.PaddingRight = UDim.new(0, 10)
+    local function setSellStatus(message)
+        sellStatus.Text = "Status: " .. message
+    end
+    local function paintAutoSell()
+        btnChooseSellPets.Text = "Escolher pets p/ vender: " .. selectedCount(sellPetNames)
+        btnChooseSellAuras.Text = "Escolher auras p/ vender: " .. selectedCount(sellAuraNames)
+        btnAutoSell.Text = "Auto vender: " .. (sellActive and "ON 🟢" or "OFF 🔴")
+        btnAutoSell.BackgroundColor3 = sellActive
+            and Color3.fromRGB(40, 160, 40)
+            or Color3.fromRGB(180, 30, 30)
+    end
+    local function getAuraRanks()
+        local found = {}
+        local folder = player:FindFirstChild("powerUpsFolder")
+        if folder then
+            for _, rankFolder in ipairs(folder:GetChildren()) do
+                if rankFolder:IsA("Folder") then found[rankFolder.Name] = true end
+            end
+        end
+        for key, label in pairs(sellAuraLabels) do
+            if sellAuraNames[key] and label.rank then found[label.rank] = true end
+        end
+        local ranks = {}
+        for rank in pairs(found) do table.insert(ranks, rank) end
+        local order = {Basic = 1, Advanced = 2, Rare = 3, Epic = 4, Legendary = 5, Unique = 6}
+        table.sort(ranks, function(a, b)
+            local orderA, orderB = order[a] or 99, order[b] or 99
+            if orderA == orderB then return a:lower() < b:lower() end
+            return orderA < orderB
+        end)
+        return ranks
+    end
+    local function isAuraEvolved(aura)
+        local marker = aura:FindFirstChild("evolved", true)
+        if marker and marker:IsA("BoolValue") then return marker.Value end
+        local evolvedPercent = tonumber(aura:GetAttribute("EvolvedMomentumGainPercent"))
+        local perks = aura:FindFirstChild("perksFolder", true)
+        local currentPercent = perks and perks:FindFirstChild("momentumGainPercent")
+        if currentPercent and currentPercent:IsA("ValueBase") and evolvedPercent then
+            return (tonumber(currentPercent.Value) or 0) >= evolvedPercent
+        end
+        return false
+    end
+    local function getAuraOptions(rank)
+        local grouped, seen = {}, {}
+        local folder = player:FindFirstChild("powerUpsFolder")
+        local rankFolder = folder and folder:FindFirstChild(rank)
+        if rankFolder then
+            for _, aura in ipairs(rankFolder:GetChildren()) do
+                local evolved = isAuraEvolved(aura)
+                local variant = evolved and "Evoluída" or "Normal"
+                local key = rank .. "|" .. aura.Name .. "|" .. (evolved and "evolved" or "normal")
+                local displayName = aura.Name .. " (" .. variant .. ")"
+                sellAuraLabels[key] = {
+                    rank = rank,
+                    name = displayName,
+                    auraName = aura.Name,
+                    evolved = evolved
+                }
+                seen[key] = true
+                local entry = grouped[key]
+                if not entry then
+                    entry = {Text = displayName, Value = key, Aura = aura, AuraName = aura.Name, Count = 0}
+                    grouped[key] = entry
+                end
+                entry.Count += 1
+            end
+        end
+        local options = {}
+        for _, entry in pairs(grouped) do table.insert(options, entry) end
+        for key, label in pairs(sellAuraLabels) do
+            if sellAuraNames[key] and label.rank == rank and not seen[key] then
+                table.insert(options, {Text = label.name, Value = key, AuraName = label.auraName, Count = 0})
+            end
+        end
+        table.sort(options, function(a, b) return a.Text:lower() < b.Text:lower() end)
+        return options
+    end
+    local openAuraRanks
+    local function openAuraOptions(rank)
+        local options = getAuraOptions(rank)
+        AbrirMenuSelecao("Selecione auras: " .. rank, options, function(value)
+            local key = tostring(value)
+            if sellAuraNames[key] then
+                sellAuraNames[key] = nil
+                sellAuraLabels[key] = nil
+            else
+                sellAuraNames[key] = true
+            end
+            paintAutoSell()
+            setSellStatus("Selecionados: " .. selectedCount(sellPetNames) .. " pets e " .. selectedCount(sellAuraNames) .. " auras.")
+        end, sellAuraNames, openAuraRanks)
+    end
+    openAuraRanks = function()
+        local options = {}
+        for _, rank in ipairs(getAuraRanks()) do
+            table.insert(options, {Text = rank, Value = rank})
+        end
+        AbrirMenuSelecao("Escolha o rank", options, function(rank)
+            openAuraOptions(tostring(rank))
+        end)
+    end
+    local function sellBatch()
+        local events = ReplicatedStorage:FindFirstChild("rEvents")
+        local remote = events and events:FindFirstChild("sellPetEvent")
+        if not remote then return 0, 0, 0, 0, false, "Evento de venda indisponível; tentando novamente..." end
+        local batch, petQueue, auraQueue = {}, {}, {}
+        local petsTotal, aurasTotal = 0, 0
+        local function queue(kind, item)
+            local target = kind == "Pet" and petQueue or auraQueue
+            if #target < 10 then table.insert(target, item) end
+        end
+        local petsFolder = player:FindFirstChild("petsFolder")
+        if petsFolder then
+            for _, tier in ipairs(petsFolder:GetChildren()) do
+                if tier:IsA("Folder") then
+                    for _, pet in ipairs(tier:GetChildren()) do
+                        if sellPetNames[pet.Name] then
+                            petsTotal += 1
+                            queue("Pet", pet)
+                        end
+                    end
+                end
+            end
+        end
+        local aurasFolder = player:FindFirstChild("powerUpsFolder")
+        if aurasFolder then
+            for _, rankFolder in ipairs(aurasFolder:GetChildren()) do
+                if rankFolder:IsA("Folder") then
+                    for _, aura in ipairs(rankFolder:GetChildren()) do
+                        local key = rankFolder.Name .. "|" .. aura.Name .. "|" .. (isAuraEvolved(aura) and "evolved" or "normal")
+                        if sellAuraNames[key] then
+                            aurasTotal += 1
+                            queue("Aura", aura)
+                        end
+                    end
+                end
+            end
+        end
+        local petIndex, auraIndex = 1, 1
+        local useAura = preferAuraNext
+        while #batch < 10 and (petQueue[petIndex] or auraQueue[auraIndex]) do
+            if useAura and auraQueue[auraIndex] then
+                table.insert(batch, {kind = "Aura", item = auraQueue[auraIndex]})
+                auraIndex += 1
+            elseif petQueue[petIndex] then
+                table.insert(batch, {kind = "Pet", item = petQueue[petIndex]})
+                petIndex += 1
+            elseif auraQueue[auraIndex] then
+                table.insert(batch, {kind = "Aura", item = auraQueue[auraIndex]})
+                auraIndex += 1
+            end
+            useAura = not useAura
+        end
+        preferAuraNext = useAura
+        local sentPets, sentAuras = 0, 0
+        for _, entry in ipairs(batch) do
+            if entry.item.Parent then
+                local ok, err = pcall(function()
+                    remote:FireServer("sellPet", entry.item)
+                end)
+                if ok then
+                    if entry.kind == "Pet" then
+                        sentPets += 1
+                    else
+                        sentAuras += 1
+                    end
+                else
+                    warn("[ARASAKA][PETS][AUTOSELL] Falha ao solicitar venda de " .. entry.kind .. ":", err)
+                end
+            end
+        end
+        sentPetsTotal += sentPets
+        sentAurasTotal += sentAuras
+        return sentPets, sentAuras, petsTotal, aurasTotal, true
+    end
+    btnChooseSellPets.Activated:Connect(function()
+        playClickSound()
+        local names = GetUserPetsList()
+        local seen = {}
+        for _, name in ipairs(names) do seen[name] = true end
+        for name, selected in pairs(sellPetNames) do
+            if selected and not seen[name] then
+                table.insert(names, name)
+                seen[name] = true
+            end
+        end
+        table.sort(names)
+        if #names == 0 then
+            setSellStatus("nenhum pet encontrado no inventário.")
+            return
+        end
+        local options = {}
+        for _, name in ipairs(names) do
+            table.insert(options, {Text = name, Value = name})
+        end
+        AbrirMenuSelecao("Selecione pets para vender", options, function(value)
+            local name = tostring(value)
+            if sellPetNames[name] then sellPetNames[name] = nil else sellPetNames[name] = true end
+            paintAutoSell()
+            setSellStatus("Selecionados: " .. selectedCount(sellPetNames) .. " pets e " .. selectedCount(sellAuraNames) .. " auras.")
+        end, sellPetNames)
+    end)
+    btnChooseSellAuras.Activated:Connect(function()
+        playClickSound()
+        openAuraRanks()
+    end)
+    btnAutoSell.Activated:Connect(function()
+        playClickSound()
+        if not sellActive and selectedCount(sellPetNames) + selectedCount(sellAuraNames) == 0 then
+            setSellStatus("escolha pelo menos um pet ou uma aura antes de ativar.")
+            return
+        end
+        sellActive = not sellActive
+        paintAutoSell()
+        if not sellActive then
+            Core:StopWorker("UI.AutoSellPets")
+            setSellStatus("parado. Pedidos enviados nesta sessão: " .. sentPetsTotal .. " pets e " .. sentAurasTotal .. " auras.")
+            return
+        end
+        local started, workerErr = Core:StartWorker("UI.AutoSellPets", function(isAlive)
+            while isAlive() and sellActive do
+                if selectedCount(sellPetNames) + selectedCount(sellAuraNames) == 0 then
+                    setSellStatus("selecione pets e/ou auras para vender.")
+                else
+                    local sentPets, sentAuras, petsTotal, aurasTotal, ready, message = sellBatch()
+                    if not ready then
+                        setSellStatus(message)
+                    elseif petsTotal + aurasTotal == 0 then
+                        setSellStatus(string.format(
+                            "aguardando pets/auras selecionados reaparecerem. Pedidos enviados: %d pets e %d auras.",
+                            sentPetsTotal, sentAurasTotal
+                        ))
+                    else
+                        setSellStatus(string.format(
+                            "vendendo // pets: %d pedidos, %d restantes // auras: %d pedidos, %d restantes // enviados: %d pets, %d auras.",
+                            sentPets, petsTotal - sentPets, sentAuras, aurasTotal - sentAuras, sentPetsTotal, sentAurasTotal
+                        ))
+                    end
+                end
+                task.wait(1)
+            end
+        end)
+        if not started then
+            sellActive = false
+            paintAutoSell()
+            setSellStatus("falha ao iniciar auto-venda: " .. tostring(workerErr))
+            warn("[ARASAKA][PETS][AUTOSELL] Falha ao iniciar:", workerErr)
+        end
+    end)
+    paintAutoSell()
 
         Utils.PerfEnd("PETS_UI")
     end
