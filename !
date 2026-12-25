@@ -5908,8 +5908,24 @@ end)()
         return nlIsMountedOn(machine)
     end
     local NL_REP_INTERVAL = 0.12
+    local function nlTrace(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
+        print("[ARASAKA][NL] " .. table.concat(parts, " "))
+    end
+    local nlLastUserInputAt = nil
+    Core:TrackConnection("Farms.NorthernLightsAuto", UserInputService.InputBegan:Connect(function(input)
+        local t = input.UserInputType
+        if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or t == Enum.UserInputType.Gamepad1 then
+            nlLastUserInputAt = os.clock()
+        end
+    end))
     local function nlRunSession(firstMachine, generation)
-        if PauseFarmsForQuest() == false then return false end
+        -- O farm continua rodando: a maquina do evento tambem e um peso,
+        -- entao os workers de treino/rebirth seguem ativos durante o evento.
+        local saved = Core:CaptureTrainingReturn(player)
+        if not saved then nlTrace("sem snapshot; sessao cancelada"); return false end
+        nlTrace("sessao iniciada (farm segue rodando); snapshot=", saved.Kind, saved.ToolName)
         local function cancelled()
             return not Core:IsAlive() or nlGeneration ~= generation or not nlAutoActive
         end
@@ -5933,16 +5949,21 @@ end)()
                 task.wait(0.5)
             end
             if not mounted then
+                nlTrace("nao montou")
                 setNLStatus("Nao consegui montar na maquina do evento. Tentando de novo...")
                 return
             end
+            nlTrace("montado em", machine:GetFullName())
             setNLStatus("Treinando na maquina do Northern Lights. Ficando ate o evento acabar.")
             local nextRep = 0
             while not cancelled() do
                 local st = nlGetStatus()
                 local active = st and st.ActiveNow == true
                 local ms = nlCollectMachines()
-                if not active or #ms == 0 or not machine or not machine:IsDescendantOf(workspace) then break end
+                if not active or #ms == 0 or not machine or not machine:IsDescendantOf(workspace) then
+                    nlTrace("fim do loop: active=", active, "maquinas=", #ms, "maquinaViva=", tostring(machine ~= nil and machine:IsDescendantOf(workspace)), "cancelado=", cancelled())
+                    break
+                end
                 local c2 = player.Character
                 local h2 = c2 and c2:FindFirstChildOfClass("Humanoid")
                 if not h2 or h2.Health <= 0 then
@@ -5969,25 +5990,164 @@ end)()
             setNLStatus("Evento Northern Lights terminou. Voltando ao peso/treino anterior...")
         end)
         if not ok then
+            nlTrace("erro na sessao:", err)
             warn("[ARASAKA][WORKER:Farms.NorthernLightsAuto] Erro na sessao:", err)
         end
-        local restored = false
-        for _ = 1, 3 do
-            if Core:IsAlive() then
-                local rOk, rRes = pcall(function()
-                    return RestoreQuestFarmContext(function() return not Core:IsAlive() end)
-                end)
-                if rOk and rRes then restored = true; break end
-            end
-            task.wait(0.5)
+        local function abort()
+            return not Core:IsAlive()
         end
-        pcall(ResumeFarmsAfterQuest)
+        local function stillAtSaved()
+            local c = player.Character
+            local r = c and c:FindFirstChild("HumanoidRootPart")
+            local h = c and c:FindFirstChildOfClass("Humanoid")
+            if not r or not h or not saved or not saved.CFrame then return false end
+            if (r.Position - saved.CFrame.Position).Magnitude > 15 then return false end
+            if saved.Kind == "Ferramenta" then
+                local tool = c:FindFirstChildWhichIsA("Tool")
+                if not tool or (saved.ToolName and tool.Name ~= saved.ToolName) then return false end
+                if saved.Expected and not Core:TrainingGainsRecent({"Strength", "Durability", "Agility"}, 6) then return false end
+            elseif saved.Kind == "Máquina" then
+                local currentMachine = player:FindFirstChild("machineInUse")
+                if not (currentMachine and currentMachine.Value == saved.Seat) then return false end
+            elseif saved.Kind == "Esteira" then
+                local currentBelt = player:FindFirstChild("treadmillInUse")
+                if not (currentBelt and currentBelt.Value == saved.Belt) then return false end
+            end
+            return true
+        end
+        local function beginSavedWeightTraining()
+            if saved.Kind ~= "Ferramenta" or not saved.TrainingWeight then return false end
+            local c = player.Character
+            local h = c and c:FindFirstChildOfClass("Humanoid")
+            local backpack = player:FindFirstChild("Backpack")
+            local tool = c and c:FindFirstChild(saved.ToolName or "Weight")
+                or (backpack and backpack:FindFirstChild(saved.ToolName or "Weight"))
+            local event = Utils.GetMuscleEvent(player)
+            if not c or not h or h.Health <= 0 or not tool or not tool:IsA("Tool") or not event then return false end
+            if tool.Parent ~= c then h:EquipTool(tool) end
+            if tool.Parent ~= c then return false end
+            if saved.Expected then pcall(function() tool:Activate() end) end
+            local root = c:FindFirstChild("HumanoidRootPart")
+            local before = {}
+            for _, key in ipairs({"Strength", "Durability", "Agility"}) do
+                local v = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild(key)
+                    or player:FindFirstChild(key)
+                if v then before[key] = tonumber(v.Value) end
+            end
+            local finish = os.clock() + 5
+            repeat
+                if abort() or not Core:IsAlive() then return false end
+                c = player.Character
+                h = c and c:FindFirstChildOfClass("Humanoid")
+                root = c and c:FindFirstChild("HumanoidRootPart")
+                if not c or not h or h.Health <= 0 or not root then return false end
+                tool = c:FindFirstChild(saved.ToolName or "Weight")
+                if not tool then
+                    local bp = player:FindFirstChild("Backpack")
+                    tool = bp and bp:FindFirstChild(saved.ToolName or "Weight")
+                    if tool then h:EquipTool(tool) end
+                end
+                if not tool or tool.Parent ~= c then return false end
+                if (root.Position - saved.CFrame.Position).Magnitude > 15 then return false end
+                pcall(function() event:FireServer("rep") end)
+                task.wait(0.12)
+            until os.clock() >= finish
+            local gains = false
+            for _, key in ipairs({"Strength", "Durability", "Agility"}) do
+                local v = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild(key)
+                    or player:FindFirstChild(key)
+                if v and before[key] and tonumber(v.Value) > before[key] then gains = true end
+            end
+            return gains
+        end
+        local function ensureSavedTraining()
+            if saved.Kind == "Ferramenta" and saved.TrainingWeight then
+                return beginSavedWeightTraining()
+            end
+            return stillAtSaved()
+        end
+        local restored = false
+        for attempt = 1, 6 do
+            if abort() then break end
+            local rOk, rRes = pcall(function()
+                return Core:RestoreTrainingReturn(player, saved, abort)
+            end)
+            nlTrace("restore tentativa", attempt, "ok=", rOk, "resultado=", rRes)
+            if rOk and rRes then
+                restored = true
+                task.wait(1.2)
+                if stillAtSaved() then break end
+                nlTrace("jogador saiu do local restaurado; restaurando de novo")
+                restored = false
+            end
+            task.wait(0.8)
+        end
+        if restored and saved.Kind == "Ferramenta" and saved.TrainingWeight then
+            local confirmed = false
+            for attempt = 1, 6 do
+                if abort() then break end
+                local c = player.Character
+                local h = c and c:FindFirstChildOfClass("Humanoid")
+                local root = c and c:FindFirstChild("HumanoidRootPart")
+                local weight = c and c:FindFirstChild(saved.ToolName or "Weight")
+                if not weight then
+                    local backpack = player:FindFirstChild("Backpack")
+                    weight = backpack and backpack:FindFirstChild(saved.ToolName or "Weight")
+                    if weight and h then h:EquipTool(weight) end
+                end
+                if h and h.Health > 0 and root and weight and weight.Parent == c
+                    and (root.Position - saved.CFrame.Position).Magnitude <= 15 then
+                    if saved.Expected then pcall(function() weight:Activate() end) end
+                    local event = Utils.GetMuscleEvent(player)
+                    local before = {}
+                    for _, key in ipairs({"Strength", "Durability", "Agility"}) do
+                        local ls = player:FindFirstChild("leaderstats")
+                        local value = (ls and ls:FindFirstChild(key)) or player:FindFirstChild(key)
+                        if value then before[key] = tonumber(value.Value) end
+                    end
+                    local finish = os.clock() + 3
+                    while os.clock() < finish and not abort() do
+                        if event then pcall(function() event:FireServer("rep") end) end
+                        task.wait(0.12)
+                    end
+                    for _, key in ipairs({"Strength", "Durability", "Agility"}) do
+                        local ls = player:FindFirstChild("leaderstats")
+                        local value = (ls and ls:FindFirstChild(key)) or player:FindFirstChild(key)
+                        if value and before[key] and tonumber(value.Value) > before[key] then confirmed = true end
+                    end
+                end
+                if confirmed then break end
+                task.wait(0.5)
+            end
+            if not confirmed then
+                restored = false
+                nlTrace("peso equipado, mas ganho nao confirmou treino")
+            else
+                nlTrace("treino no peso confirmado por ganho de status")
+            end
+        end
         if restored then
             pcall(function() Core:VerifyTrainingReturn(player, nil) end)
-
+            nlTrace("restaurado com sucesso")
             setNLStatus("Voltou ao peso/treino anterior. Northern Lights Auto aguardando o proximo evento.")
         else
-            setNLStatus("Evento terminou; retorno ao peso anterior nao confirmado.")
+            nlTrace("restore nao confirmado")
+            setNLStatus("Evento terminou; retorno ao treino anterior nao confirmado.")
+        end
+        if restored and saved.Kind == "Ferramenta" and saved.TrainingWeight then
+            local trainingOk = false
+            for attempt = 1, 3 do
+                if abort() then break end
+                local okTrain, resultTrain = pcall(ensureSavedTraining)
+                nlTrace("retomar treino no peso", attempt, "ok=", okTrain, "resultado=", resultTrain)
+                if okTrain and resultTrain then trainingOk = true; break end
+                task.wait(0.5)
+            end
+            if not trainingOk then
+                restored = false
+                nlTrace("peso restaurado, mas treino nao confirmou ganho")
+                setNLStatus("Voltei ao peso, mas o treino não confirmou ganho; mantendo tentativa de recuperação.")
+            end
         end
         return restored
     end
@@ -6029,6 +6189,7 @@ end)()
         playClickSound()
         nlAutoActive = not nlAutoActive
         nlGeneration += 1
+        nlTrace("toggle ->", nlAutoActive and "ON" or "OFF", "inputHa=", nlLastUserInputAt and string.format("%.2fs", os.clock() - nlLastUserInputAt) or "nunca")
         updateNatalLightsButton()
         if nlAutoActive then
             setNLStatus("Northern Lights Auto: ON. Procurando o evento...")
@@ -6038,6 +6199,12 @@ end)()
             setNLStatus("Northern Lights Auto: OFF.")
         end
     end)
+    if getgenv then
+        getgenv().__ARASAKA_NL_DEBUG = {
+            capture = function() return Core:CaptureTrainingReturn(player) end,
+            forceRestore = function(saved, ab) return Core:RestoreTrainingReturn(player, saved, ab) end,
+        }
+    end
     -- ARASAKA_NORTHEN_LIGHTS_AUTO_END
 
     local bossEventMode = "Normal"
@@ -10570,6 +10737,7 @@ end
             local stateFolder=shared and shared:FindFirstChild("state")
             local state=stateFolder and stateFolder:FindFirstChild("Brawl")
             local saved,paused=nil,false
+            local ownsFarmPause=false
             local attempted=false
             local watchUntil=0
             local function cancelled()return not Core:IsAlive()or BossPriorityNow()end
@@ -10603,25 +10771,58 @@ end
             end
             local function restore()
                 if not saved or cancelled()then
-                    if paused then ResumeFarmsAfterQuest();paused=false end
+                    if ownsFarmPause then ResumeFarmsAfterQuest();ownsFarmPause=false end
+                    paused=false
                     return false
                 end
-                if not paused then
-                    if PauseFarmsForQuest()==false then return false end
-                    paused=true
+                if not ownsFarmPause then
+                    if paused then
+                        ownsFarmPause=true
+                    else
+                        if PauseFarmsForQuest()==false then return false end
+                        ownsFarmPause=true
+                        paused=true
+                    end
                 end
                 setStatus("Brawl // voltando ao local e ao treino anteriores")
                 local restored=false
-                for _=1,2 do
+                for attempt=1,6 do
                     if cancelled()then break end
-                    restored=Core:RestoreTrainingReturn(player,saved,cancelled)
-                    if restored then break end
-                    task.wait(.25)
+                    local okRestore,result=pcall(function()
+                        return Core:RestoreTrainingReturn(player,saved,cancelled)
+                    end)
+                    restored=okRestore and result==true
+                    if restored then
+                        local char,hum,root=getCharacter()
+                        local currentTool=char and char:FindFirstChildWhichIsA("Tool")
+                        local atSaved=root and (root.Position-saved.CFrame.Position).Magnitude<=15
+                        local correctTool=saved.Kind~="Ferramenta" or (currentTool and currentTool.Name==saved.ToolName)
+                        local confirmed=atSaved and correctTool
+                        if confirmed and saved.Kind=="Ferramenta" and saved.TrainingWeight and saved.Expected then
+                            local supported=saved.GainingKeys and next(saved.GainingKeys)
+                            confirmed=not supported or Core:TrainingGainsRecent({"Strength","Durability","Agility"},6)
+                        elseif confirmed and saved.Kind=="Máquina" then
+                            local machine=player:FindFirstChild("machineInUse")
+                            confirmed=machine and machine.Value==saved.Seat
+                        elseif confirmed and saved.Kind=="Esteira" then
+                            local belt=player:FindFirstChild("treadmillInUse")
+                            confirmed=belt and belt.Value==saved.Belt
+                        end
+                        if confirmed then break end
+                        restored=false
+                    end
+                    task.wait(.5)
                 end
-                ResumeFarmsAfterQuest();paused=false
                 if restored then
                     Core:VerifyTrainingReturn(player,cancelled)
-                else setStatus("Brawl // retorno não confirmado; aguardando personagem")end
+                else
+                    setStatus("Brawl // retorno ao treino não confirmado; mantendo nova tentativa")
+                end
+                if ownsFarmPause then
+                    ResumeFarmsAfterQuest()
+                    ownsFarmPause=false
+                end
+                paused=false
                 return restored
             end
             local eventConnection=brawlEvent.OnClientEvent:Connect(function(action)
@@ -10644,6 +10845,7 @@ end
                         if not saved then task.wait(.25);continue end
                         if PauseFarmsForQuest()==false then task.wait(.25);continue end
                         paused=true
+                        ownsFarmPause=true
                         if mounted()or saved.Kind=="Esteira"then jumpForQuest()end
                         local detachDeadline=os.clock()+2.5
                         while mounted()and enabled()and os.clock()<detachDeadline do task.wait(.1)end
@@ -10668,7 +10870,10 @@ end
             eventConnection:Disconnect()
             if paused then
                 local restoreOk=pcall(restore)
-                if not restoreOk or paused then pcall(ResumeFarmsAfterQuest);paused=false end
+                if not restoreOk then
+                    if ownsFarmPause then pcall(ResumeFarmsAfterQuest);ownsFarmPause=false end
+                    paused=false
+                end
             end
             if not ok then error(err)end
             return isComplete(quest)
