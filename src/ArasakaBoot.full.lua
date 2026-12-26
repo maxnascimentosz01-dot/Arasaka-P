@@ -5094,7 +5094,6 @@ end)()
     local getBossTargetForFarm, equipPunch, queueBossWeight
     function Farms:Init()
     do
-(function()
     local recent,previous={},{}
     local function stats(p)
         local ls=p:FindFirstChild("leaderstats");local result={}
@@ -5279,7 +5278,6 @@ end)()
             if alive()and(not abort or not abort())and report then report("Local restaurado; ganhos de treino ainda não confirmados.")end
         end)
     end
-end)()
 
         Utils.PerfBegin("FARMS_UI")
         local MAX_EQUIPPED_PETS = 13 
@@ -9112,8 +9110,6 @@ end
                 end)
             end
         end))
-    end
-    end
     local farmPauseSnapshot = nil
     local questReturnContext=nil
     RestoreQuestFarmContext=function(shouldAbort)
@@ -9274,6 +9270,7 @@ end
     end
         Utils.PerfEnd("FARMS_UI")
     end
+end
     function Farms:Stop()
         Core:StopWorker("Farms.PackPetStatus")
         Core:StopWorker("Farms.TrainingReturnObserve")
