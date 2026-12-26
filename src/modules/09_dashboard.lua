@@ -1,9 +1,3 @@
-    iniciarNotificacoesUniversais()
-    local DashboardModule = {
-        Name = "Dashboard",
-        Connections = {},
-        Initialized = false
-    }
     function DashboardModule:Init()
         if self.Initialized then return end
         self.Initialized = true
@@ -101,3 +95,9 @@
             warn("[ARASAKA][MODULE:Dashboard] Falha:", errDash)
         end
     else
+        DashboardModule:Init()
+    end
+    local ProcessPanelModule = {
+        Name = "ProcessPanel",
+        Connections = {}
+    }
