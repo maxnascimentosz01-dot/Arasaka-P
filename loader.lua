@@ -1,60 +1,42 @@
--- ArasakaBoot modular loader (Premium)
+-- Arasaka Hub loader (Premium) - carrega o hub.lua, que chama as abas em cadeia.
+local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/"
+
 local function httpGet(url)
     local ok, res = pcall(function() return game:HttpGet(url) end)
     if ok and type(res) == "string" and res ~= "" then return res end
-    if type(syn) == "table" and type(syn.request) == "function" then
-        local ok2, r = pcall(function() return syn.request({Url = url, Method = "GET"}) end)
-        if ok2 and type(r) == "table" and type(r.Body) == "string" and r.Body ~= "" then return r.Body end
+    local okHttp, http = pcall(function() return game:GetService("HttpService") end)
+    if okHttp and http then
+        local ok2, res2 = pcall(function() return http:GetAsync(url) end)
+        if ok2 and type(res2) == "string" and res2 ~= "" then return res2 end
     end
-    if type(request) == "function" then
-        local ok3, r = pcall(function() return request({Url = url, Method = "GET"}) end)
+    if type(syn) == "table" and type(syn.request) == "function" then
+        local ok3, r = pcall(function() return syn.request({Url = url, Method = "GET"}) end)
         if ok3 and type(r) == "table" and type(r.Body) == "string" and r.Body ~= "" then return r.Body end
     end
-    if type(http_request) == "function" then
-        local ok4, r = pcall(function() return http_request({Url = url, Method = "GET"}) end)
+    if type(request) == "function" then
+        local ok4, r = pcall(function() return request({Url = url, Method = "GET"}) end)
         if ok4 and type(r) == "table" and type(r.Body) == "string" and r.Body ~= "" then return r.Body end
+    end
+    if type(http_request) == "function" then
+        local ok5, r = pcall(function() return http_request({Url = url, Method = "GET"}) end)
+        if ok5 and type(r) == "table" and type(r.Body) == "string" and r.Body ~= "" then return r.Body end
     end
     return nil
 end
-local function loadCode(src)
-    if type(loadstring) == "function" then
-        local fn, err = loadstring(src, "@ArasakaBoot")
-        if fn then return fn, nil end
-        return nil, err
-    end
-    if type(load) == "function" then
-        local fn, err = load(src, "@ArasakaBoot")
-        if fn then return fn, nil end
-        return nil, err
-    end
-    return nil, "no load function"
-end
-local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/"
-local src = httpGet(BASE .. "ArasakaBoot.lua")
+
+local src = httpGet(BASE .. "hub.lua")
 if type(src) ~= "string" or src == "" then
-    local MODULES = {
-        "src/modules/00_bootstrap.lua","src/modules/01_calculator.lua","src/modules/02_chat.lua",
-        "src/modules/03_farms.lua","src/modules/04_enchantments.lua","src/modules/05_teleports.lua",
-        "src/modules/06_pets.lua","src/modules/07_visual.lua","src/modules/08_system.lua",
-        "src/modules/09_dashboard.lua","src/modules/10_processpanel.lua","src/modules/11_systemui.lua",
-        "src/modules/12_tail.lua",
-    }
-    src = ""
-    for _, name in ipairs(MODULES) do
-        local body = httpGet(BASE .. name)
-        if type(body) ~= "string" or body == "" then
-            warn("[ArasakaBoot] Failed to fetch " .. name)
-            return
-        end
-        src = src .. body .. "\n"
-    end
-end
-local fn, err = loadCode(src)
-if not fn then
-    warn("[ArasakaBoot] Compile error: " .. tostring(err))
+    warn("[ArasakaBoot] Falha ao baixar hub.lua")
     return
 end
+
+local fn, err = (loadstring or load)(src, "@hub.lua")
+if not fn then
+    warn("[ArasakaBoot] Erro de compilacao em hub.lua: " .. tostring(err))
+    return
+end
+
 local ok, runErr = xpcall(fn, debug.traceback)
 if not ok then
-    warn("[ArasakaBoot] Runtime error: " .. tostring(runErr))
+    warn("[ArasakaBoot] Erro ao executar hub.lua: " .. tostring(runErr))
 end
