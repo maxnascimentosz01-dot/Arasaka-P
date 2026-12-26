@@ -1,3 +1,9 @@
+        Utils.PerfEnd("OUTROS_UI")
+    end
+    Core:RegisterModule("System", System)
+    local systemOk, systemErr = Core:StartModule("System")
+    if not systemOk then warn("[ARASAKA][MODULE:System] Falha:", systemErr) end
+    local SystemUIModule = { Name = "SystemUI" }
     function SystemUIModule:Init()
         local minimizado = false
         local TAMANHO_NORMAL = isMobileUI and UDim2.new(0, 720, 0, 520) or UDim2.new(0, 820, 0, 520)
@@ -235,18 +241,3 @@
     function SystemUIModule:Stop()
         Core:StopWorker("UI.BossDamageHud")
         if self.HudGui then
-            pcall(function() self.HudGui:Destroy() end)
-            self.HudGui = nil
-        end
-        Core:CleanupOwner("SystemUI")
-    end
-    if Core then
-        Core:RegisterModule("SystemUI", SystemUIModule)
-        local okSystem, errSystem = Core:StartModule("SystemUI")
-        if not okSystem then
-            warn("[ARASAKA][MODULE:SystemUI] Falha:", errSystem)
-        end
-    else
-        SystemUIModule:Init()
-    end
-end
