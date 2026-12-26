@@ -1,9 +1,3 @@
-        DashboardModule:Init()
-    end
-    local ProcessPanelModule = {
-        Name = "ProcessPanel",
-        Connections = {}
-    }
     function ProcessPanelModule:Init()
         if self.Initialized then return end
         self.Initialized = true
@@ -196,3 +190,9 @@
         ArasakaOptionSizing.Mode=1;ArasakaOptionSizing:Start();paint()
     end)()
 
+        Utils.PerfEnd("OUTROS_UI")
+    end
+    Core:RegisterModule("System", System)
+    local systemOk, systemErr = Core:StartModule("System")
+    if not systemOk then warn("[ARASAKA][MODULE:System] Falha:", systemErr) end
+    local SystemUIModule = { Name = "SystemUI" }
