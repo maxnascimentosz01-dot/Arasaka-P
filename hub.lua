@@ -51,6 +51,7 @@ __env.__ARASAKA_CHAIN = function(name)
     return __loadFile(name)
 end
 if _G ~= __env then _G.__ARASAKA_CHAIN = __env.__ARASAKA_CHAIN end
+__env.__ARASAKA_FARM_PARTS = {}
 
 local __body = function()
 ReplicatedStorage = game:GetService("ReplicatedStorage")
