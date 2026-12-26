@@ -1,9 +1,3 @@
-    end
-    Core:RegisterModule("Enchantments", Enchantments)
-    local enchantOk, enchantErr = Core:StartModule("Enchantments")
-    if not enchantOk then
-        warn("[ARASAKA][MODULE:Enchantments] Falha:", enchantErr)
-    end
     function Teleports:Init()
         Utils.PerfBegin("TELEPORTES_UI")
     local teleScroll = Instance.new("ScrollingFrame", tabTeleports)
@@ -79,3 +73,9 @@ local mounted = humanoid.SeatPart ~= nil or character:GetAttribute("MachineStand
                             player.Character.HumanoidRootPart.CFrame = loc[2]
                         end
         end)
+    end
+        Utils.PerfEnd("TELEPORTES_UI")
+    end
+    Core:RegisterModule("Teleports", Teleports)
+    local teleOk, teleErr = Core:StartModule("Teleports")
+    if not teleOk then warn("[ARASAKA][MODULE:Teleports] Falha:", teleErr) end
