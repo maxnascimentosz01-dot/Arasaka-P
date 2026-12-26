@@ -1,3 +1,4 @@
+            end
             busy=false; st.enabled=false; st.button.Text="INICIAR QUEST"
             if not ok then setStatus(st,"Falha: "..tostring(err)); warn("[ARASAKA PET SLOT QUEST]",err)
             elseif st.status.Text:find("Concluído",1,true)==nil and st.status.Text:find("concluída",1,true)==nil then setStatus(st,"Parada // personagem retornou à farm") end
