@@ -1,3 +1,8 @@
+                if saved then pcall(function() Core:RestoreTrainingReturn(me,saved,function() return not Core:IsAlive() end) end) end
+                Core.HarvestActionBusy=false
+                ResumeFarmsAfterQuest()
+            else
+                Core.HarvestActionBusy=false
             end
             busy=false; st.enabled=false; st.button.Text="INICIAR QUEST"
             if not ok then setStatus(st,"Falha: "..tostring(err)); warn("[ARASAKA PET SLOT QUEST]",err)
