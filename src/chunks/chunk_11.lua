@@ -1,3 +1,8 @@
+            setSellStatus("escolha pelo menos um pet ou uma aura antes de ativar.")
+            return
+        end
+        sellActive = not sellActive
+        paintAutoSell()
         if not sellActive then
             Core:StopWorker("UI.AutoSellPets")
             setSellStatus("parado. Pedidos enviados nesta sessão: " .. sentPetsTotal .. " pets e " .. sentAurasTotal .. " auras.")
@@ -1238,8 +1243,3 @@ end)()
                 ok,err=pcall(function() doChain(st.spec,st,token) end)
             else err="Não foi possível pausar a farm atual." end
             if paused then
-                if saved then pcall(function() Core:RestoreTrainingReturn(me,saved,function() return not Core:IsAlive() end) end) end
-                Core.HarvestActionBusy=false
-                ResumeFarmsAfterQuest()
-            else
-                Core.HarvestActionBusy=false
