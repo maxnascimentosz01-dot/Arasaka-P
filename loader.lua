@@ -1,5 +1,4 @@
--- ArasakaBoot modular loader
--- Loads each feature module from GitHub raw and executes as one chunk.
+-- ArasakaBoot modular loader (Premium)
 local function httpGet(url)
     local ok, res = pcall(function() return game:HttpGet(url) end)
     if ok and type(res) == "string" and res ~= "" then return res end
@@ -32,9 +31,18 @@ local function loadCode(src)
 end
 local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/src/modules/"
 local MODULES = {
-    "00_bootstrap.lua","01_calculator.lua","02_chat.lua","03_farms.lua",
-    "04_enchantments.lua","05_teleports.lua","06_pets.lua","07_visual.lua",
-    "08_system.lua","09_dashboard.lua","10_processpanel.lua","11_systemui.lua",
+    "00_bootstrap.lua",
+    "01_calculator.lua",
+    "02_chat.lua",
+    "03_farms.lua",
+    "04_enchantments.lua",
+    "05_teleports.lua",
+    "06_pets.lua",
+    "07_visual.lua",
+    "08_system.lua",
+    "09_dashboard.lua",
+    "10_processpanel.lua",
+    "11_systemui.lua",
     "12_tail.lua",
 }
 local src = ""
