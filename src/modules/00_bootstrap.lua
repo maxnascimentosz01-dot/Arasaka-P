@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local VirtualUser = game:GetService("VirtualUser")
 local TeleportService = game:GetService("TeleportService")
+local CollectionService = game:GetService("CollectionService")
 local player = Players.LocalPlayer
 
 local CHRISTMAS_BOSSES = {
@@ -79,7 +80,7 @@ local TRANSLATIONS = {
     en = {
         {"PULAR >", "SKIP >"},
         {"CHAT REMOTO TEMPORARIAMENTE DESATIVADO", "REMOTE CHAT TEMPORARILY DISABLED"},
-        {"GRÁTIS  /  PAINEL DE CONTROLE", "FREE / CONTROL PANEL"},
+        {"PREMIUM  /  PAINEL DE CONTROLE", "PREMIUM / CONTROL PANEL"},
         {"Nenhuma oferta disponível. Clique em ABRIR / ATUALIZAR LOJA MEDAL.", "No offers available. Click OPEN / REFRESH MEDAL SHOP."},
         {"AUTO COLETAR PASSE", "AUTO CLAIM PASS"},
         {"AUTO COMPRA", "AUTO BUY"},
@@ -1827,7 +1828,7 @@ function Chat:Build(tabChat, playClickSound)
     local Http = game:GetService("HttpService")
     local player = game:GetService("Players").LocalPlayer
     local endpoint = "wss://chatprivado-cwu3.onrender.com/chat"
-    local edition = "Grátis"
+    local edition = "Premium"
     local alive, connected, socket, connecting = true, false, nil, false
     local epoch, retryAt, backoff, lastSend = 0, 0, 2, -math.huge
     local openTask,lastWireAt,lastPingAt=nil,0,0
@@ -2856,46 +2857,14 @@ local function ArasakaPetPicture(name)
     end
     return ""
 end
-local function ArasakaAuraPicture(auraOrName)
-    local auraName = typeof(auraOrName) == "Instance" and auraOrName.Name or tostring(auraOrName or "")
-    local ReplicatedStorage = game:GetService("ReplicatedStorage")
-    local shared = ReplicatedStorage:FindFirstChild("shared")
-    local runtime = shared and shared:FindFirstChild("runtime")
-    local previews = runtime and runtime:FindFirstChild("auraIndexPreviews")
-    local preview = previews and previews:FindFirstChild(auraName)
-    if preview then
-        if preview:IsA("ParticleEmitter") then return preview.Texture end
-        if preview:IsA("ImageLabel") or preview:IsA("ImageButton") then return preview.Image end
-        for _, child in ipairs(preview:GetDescendants()) do
-            if child:IsA("ParticleEmitter") then return child.Texture end
-            if child:IsA("ImageLabel") or child:IsA("ImageButton") then return child.Image end
-        end
-    end
-    if typeof(auraOrName) ~= "Instance" then return "" end
-    local image = auraOrName:FindFirstChild("image")
-    if image then
-        if image:IsA("StringValue") then return image.Value end
-        if image:IsA("ParticleEmitter") then return image.Texture end
-        if image:IsA("ImageLabel") or image:IsA("ImageButton") then return image.Image end
-    end
-    for _, child in ipairs(auraOrName:GetDescendants()) do
-        if child:IsA("ParticleEmitter") then return child.Texture end
-    end
-    return ""
-end
-local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, backCallback)
-    local multiSelect = type(selectedValues) == "table"
-    local defaultCardColor = Color3.fromRGB(13, 13, 13)
-    local selectedCardColor = Color3.fromRGB(55, 10, 10)
+local function AbrirMenuSelecao(titulo, listaOpcoes, callback)
     local petMode=titulo:lower():find("pet",1,true) or titulo:find("Time Treino",1,true) or titulo:find("Time Rebirth",1,true)
-    local auraMode=titulo:lower():find("aura",1,true) ~= nil
-    local visualMode=petMode or auraMode
     local oldDrop = targetGui:FindFirstChild("ArasakaDropdown_Gui")
     if oldDrop then oldDrop:Destroy() end
     local dropGui = Instance.new("ScreenGui")
     dropGui.AutoLocalize = false
     -- The hub owns this language; experience localization must not rewrite it.
-    if visualMode then dropGui.AutoLocalize=false end
+    if petMode then dropGui.AutoLocalize=false end
     dropGui.Name = "ArasakaDropdown_Gui"
     dropGui.Parent = targetGui
     dropGui.IgnoreGuiInset = true
@@ -2973,40 +2942,24 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
     Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 3)
     local closeStroke = Instance.new("UIStroke", closeBtn)
     closeStroke.Color = Color3.fromRGB(45, 45, 45)
-    local backBtn
-    if backCallback then
-        backBtn = Instance.new("TextButton", header)
-        backBtn.Size = UDim2.new(0, 28, 0, 28)
-        backBtn.Position = UDim2.new(1, -75, 0.5, -14)
-        backBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-        backBtn.BorderSizePixel = 0
-        backBtn.Text = "←"
-        backBtn.TextColor3 = Color3.fromRGB(215, 50, 50)
-        backBtn.Font = Enum.Font.GothamBold
-        backBtn.TextSize = 16
-        Instance.new("UICorner", backBtn).CornerRadius = UDim.new(0, 3)
-        local backStroke = Instance.new("UIStroke", backBtn)
-        backStroke.Color = Color3.fromRGB(45, 45, 45)
-    end
     local separator = Instance.new("Frame", mainFrame)
     separator.Size = UDim2.new(1, -24, 0, 1)
     separator.Position = UDim2.new(0, 12, 0, 65)
     separator.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
     separator.BorderSizePixel = 0
     local petSearch=nil
-    if visualMode then
+    if petMode then
         petSearch=Instance.new("TextBox",mainFrame)
         petSearch.Name="PetNameSearch";petSearch.Position=UDim2.fromOffset(12,74)
         petSearch.Size=UDim2.new(1,-24,0,32);petSearch.BackgroundColor3=Color3.fromRGB(23,23,28)
         petSearch.BorderSizePixel=0;petSearch.Font=Enum.Font.Gotham;petSearch.TextSize=14
-        petSearch.PlaceholderText=auraMode and "Buscar aura pelo nome..." or "Buscar pet pelo nome..."
-        petSearch.Text="";petSearch.ClearTextOnFocus=false
+        petSearch.PlaceholderText="Buscar pet pelo nome...";petSearch.Text="";petSearch.ClearTextOnFocus=false
         petSearch.TextColor3=Color3.fromRGB(235,235,240)
         Instance.new("UICorner",petSearch).CornerRadius=UDim.new(0,7)
     end
     local scroll = Instance.new("ScrollingFrame", mainFrame)
-    scroll.Size = UDim2.new(1, -24, 1, visualMode and -127 or -91)
-    scroll.Position = UDim2.new(0, 12, 0, visualMode and 112 or 76)
+    scroll.Size = UDim2.new(1, -24, 1, petMode and -127 or -91)
+    scroll.Position = UDim2.new(0, 12, 0, petMode and 112 or 76)
     scroll.BackgroundTransparency = 1
     scroll.BorderSizePixel = 0
     scroll.ScrollBarThickness = UserInputService.TouchEnabled and 7 or 3
@@ -3016,8 +2969,8 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
     scroll.ScrollingDirection = Enum.ScrollingDirection.Y
     scroll.ElasticBehavior = Enum.ElasticBehavior.Never
     scroll.Active = true
-    local layout = Instance.new(visualMode and "UIGridLayout" or "UIListLayout", scroll)
-    if visualMode then
+    local layout = Instance.new(petMode and "UIGridLayout" or "UIListLayout", scroll)
+    if petMode then
         layout.CellSize=UDim2.new(1/petColumns,-8,0,132)
         layout.CellPadding=UDim2.fromOffset(8,8)
         layout.FillDirectionMaxCells=petColumns
@@ -3044,12 +2997,6 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
         if dropGui then dropGui:Destroy() end
     end
     table.insert(dropConnections, closeBtn.Activated:Connect(fecharDropdown))
-    if backBtn then
-        table.insert(dropConnections, backBtn.Activated:Connect(function()
-            fecharDropdown()
-            backCallback()
-        end))
-    end
     table.insert(dropConnections, bgOverlay.Activated:Connect(fecharDropdown))
     for index, itemData in ipairs(listaOpcoes) do
         local nameText = typeof(itemData) == "table" and itemData.Text or tostring(itemData)
@@ -3058,7 +3005,7 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
         itemBtn:SetAttribute("PetSearchName",nameText:lower())
         itemBtn.LayoutOrder = index
         itemBtn.Size = UDim2.new(1, -6, 0, 64)
-        itemBtn.BackgroundColor3 = multiSelect and selectedValues[valueData] and selectedCardColor or defaultCardColor
+        itemBtn.BackgroundColor3 = Color3.fromRGB(13, 13, 13)
         itemBtn.BorderSizePixel = 0
         itemBtn.Text = ""
         itemBtn.AutoButtonColor = false
@@ -3077,7 +3024,7 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
         indexLbl.Font = Enum.Font.Code
         indexLbl.TextSize = 12
         local itemLbl = Instance.new("TextLabel")
-        if visualMode then
+        if petMode then
             itemLbl.AutoLocalize=false
             itemLbl:SetAttribute("ArasakaNoTranslate",true)
         end
@@ -3085,7 +3032,7 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
         itemLbl.Size = UDim2.new(1, -45, 1, 0)
         itemLbl.Position = UDim2.new(0, 36, 0, 0)
         itemLbl.BackgroundTransparency = 1
-        if visualMode then
+        if petMode then
             itemLbl.AutoLocalize=false
             itemLbl:SetAttribute("ArasakaNoTranslate",true)
         end
@@ -3096,18 +3043,15 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
         itemLbl.TextXAlignment = Enum.TextXAlignment.Left
         itemLbl.TextTruncate = Enum.TextTruncate.AtEnd
         local isPlayer=typeof(valueData)=="Instance" and valueData:IsA("Player")
-        if visualMode or isPlayer then
+        if petMode or isPlayer then
             indexLbl.Visible=false
             local photo=Instance.new("ImageLabel",itemBtn)
-            photo.Name=petMode and "PetPicture" or (auraMode and "AuraPicture" or "PlayerAvatar")
+            photo.Name=petMode and "PetPicture" or "PlayerAvatar"
             photo.BackgroundTransparency=1;photo.BorderSizePixel=0
             photo.ScaleType=Enum.ScaleType.Fit
-            if visualMode then
+            if petMode then
                 local exact=type(itemData)=="table"and itemData.Pet
-                local exactAura=type(itemData)=="table"and itemData.Aura
-                local auraName=type(itemData)=="table"and itemData.AuraName
-                photo.Image=auraMode and ArasakaAuraPicture(exactAura or auraName)
-                    or (exact and exact.Value or ArasakaPetPicture(tostring(valueData)))
+                photo.Image=exact and exact.Value or ArasakaPetPicture(tostring(valueData))
                 photo.Size=UDim2.fromOffset(68,68);photo.Position=UDim2.new(.5,-34,0,8)
                 itemLbl.Position=UDim2.fromOffset(7,82);itemLbl.Size=UDim2.new(1,-14,0,42)
                 itemLbl.TextWrapped=true;itemLbl.TextSize=14
@@ -3153,43 +3097,19 @@ local function AbrirMenuSelecao(titulo, listaOpcoes, callback, selectedValues, b
                 username.Font=Enum.Font.Gotham;username.TextSize=12;username.TextXAlignment=Enum.TextXAlignment.Left
             end
         end
-        if auraMode and type(itemData) == "table" and tonumber(itemData.Count) then
-            local countBadge = Instance.new("TextLabel", itemBtn)
-            countBadge.Name = "AuraCount"
-            countBadge.AnchorPoint = Vector2.new(1, 0)
-            countBadge.Position = UDim2.new(1, -6, 0, 6)
-            countBadge.Size = UDim2.fromOffset(38, 22)
-            countBadge.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
-            countBadge.BorderSizePixel = 0
-            countBadge.ZIndex = itemBtn.ZIndex + 1
-            countBadge.Text = tostring(itemData.Count)
-            countBadge.TextColor3 = Color3.new(1, 1, 1)
-            countBadge.Font = Enum.Font.GothamBold
-            countBadge.TextSize = 12
-            Instance.new("UICorner", countBadge).CornerRadius = UDim.new(0, 6)
-        end
-
         table.insert(dropConnections, itemBtn.MouseEnter:Connect(function()
-            itemBtn.BackgroundColor3 = multiSelect and selectedValues[valueData]
-                and Color3.fromRGB(75, 12, 12)
-                or Color3.fromRGB(34, 9, 9)
+            itemBtn.BackgroundColor3 = Color3.fromRGB(34, 9, 9)
             itemLine.BackgroundColor3 = Color3.fromRGB(215, 50, 50)
             itemLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
         end))
         table.insert(dropConnections, itemBtn.MouseLeave:Connect(function()
-            itemBtn.BackgroundColor3 = multiSelect and selectedValues[valueData] and selectedCardColor or defaultCardColor
+            itemBtn.BackgroundColor3 = Color3.fromRGB(13, 13, 13)
             itemLine.BackgroundColor3 = Color3.fromRGB(120, 22, 22)
             itemLbl.TextColor3 = Color3.fromRGB(210, 210, 210)
         end))
         table.insert(dropConnections, itemBtn.Activated:Connect(function()
             callback(valueData, nameText)
-            if multiSelect then
-                local selected = selectedValues[valueData] == true
-                itemBtn.BackgroundColor3 = selected and selectedCardColor or defaultCardColor
-                itemLbl.TextColor3 = Color3.fromRGB(210, 210, 210)
-            else
-                fecharDropdown()
-            end
+            fecharDropdown()
         end))
     end
 end
@@ -3562,7 +3482,7 @@ function UI:Start()
     subtitleText.Size = UDim2.new(0, 360, 0, 16)
     subtitleText.Position = UDim2.new(0, 58, 0, 30)
     subtitleText.BackgroundTransparency = 1
-    subtitleText.Text = "GRÁTIS  /  PAINEL DE CONTROLE"
+    subtitleText.Text = "PREMIUM  /  PAINEL DE CONTROLE"
     subtitleText.TextColor3 = Color3.fromRGB(236, 64, 88)
     subtitleText.Font = Enum.Font.GothamMedium
     subtitleText.TextSize = 13
@@ -4562,7 +4482,7 @@ local function MountRanking(tab,Core,player,edition)
  return controller
 end
 
-MountRanking(abas["Ranking"].container,Core,player,"Grátis")
+MountRanking(abas["Ranking"].container,Core,player,"Premium")
 end)()
 
     
