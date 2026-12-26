@@ -1,9 +1,3 @@
-            Core:StopWorker(workerName)
-        end
-    end
-    Core:RegisterModule("Farms", Farms)
-    local farmsOk, farmsErr = Core:StartModule("Farms")
-    if not farmsOk then warn("[ARASAKA][MODULE:Farms] Falha:", farmsErr) end
     function Enchantments:Init()
         Utils.PerfBegin("ENCANTAMENTOS_UI")
         local container = tabEnchant
@@ -1928,3 +1922,9 @@ end
             pcall(Enchantments.StopAutoQuest)
         end
         Core:StopWorker("Enchantments.AutoQuest")
+    end
+    Core:RegisterModule("Enchantments", Enchantments)
+    local enchantOk, enchantErr = Core:StartModule("Enchantments")
+    if not enchantOk then
+        warn("[ARASAKA][MODULE:Enchantments] Falha:", enchantErr)
+    end
