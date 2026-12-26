@@ -1,3 +1,4 @@
+    end
 
     local bossSequence={Mode=nil,Signature=nil,Keys={},Index=1,Candidate=nil}
     local function resetBossSelectionSequence()
@@ -1242,4 +1243,3 @@
         ;(function()
 -- Exact-instance pet selection and server-confirmed sequential enchant spins.
 local PetAutoSpin = {}
-PetAutoSpin.PassiveNames = {Might = "Força", Fortitude = "Durabilidade", Swiftness = "Agilidade",
