@@ -1,3 +1,9 @@
+    end)
+        Utils.PerfEnd("VISUAL_UI")
+    end
+    Core:RegisterModule("Visual", Visual)
+    local visualOk, visualErr = Core:StartModule("Visual")
+    if not visualOk then warn("[ARASAKA][MODULE:Visual] Falha:", visualErr) end
     function System:Init()
         Utils.PerfBegin("OUTROS_UI")
     local outrosScroll = Instance.new("ScrollingFrame")
@@ -1133,9 +1139,3 @@ end)()
         end
          
     end
-    iniciarNotificacoesUniversais()
-    local DashboardModule = {
-        Name = "Dashboard",
-        Connections = {},
-        Initialized = false
-    }
