@@ -5388,6 +5388,33 @@ end)()
     local NL_EVENT_ID = "NorthernLights"
     local nlAutoActive = false
     local nlGeneration = 0
+    local function CriarBotaoFarmScroll(parent, texto, order)
+        local btn = Utils.CreateTextButton(parent, {
+            LayoutOrder = order,
+            Size = UDim2.new(1, -6, 0, 32),
+            BackgroundColor3 = Color3.fromRGB(14, 14, 14),
+            BorderSizePixel = 0,
+            Text = texto .. ": OFF 🔴",
+            TextColor3 = Color3.fromRGB(205, 205, 205),
+            Font = Enum.Font.GothamBold,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            CornerRadius = UDim.new(0, 2),
+        })
+        local stroke = Instance.new("UIStroke", btn)
+        stroke.Color = Color3.fromRGB(42, 42, 42)
+        stroke.Thickness = 1
+        btn.MouseEnter:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(35, 10, 10)}):Play()
+            TweenService:Create(stroke, TweenInfo.new(0.12), {Color = Color3.fromRGB(215, 50, 50)}):Play()
+        end)
+        btn.MouseLeave:Connect(function()
+            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(14, 14, 14)}):Play()
+            TweenService:Create(stroke, TweenInfo.new(0.12), {Color = Color3.fromRGB(42, 42, 42)}):Play()
+        end)
+        return btn
+    end
+
     local btnNatalLightsAuto = CriarBotaoFarmScroll(natalScroll, "NORTHEN LIGHTS AUTO", 11)
     local natalLightsStatus = Instance.new("TextLabel", natalScroll)
     natalLightsStatus.Name = "NatalLightsStatus"; natalLightsStatus.LayoutOrder = 12
@@ -5869,32 +5896,6 @@ end)()
         farmBossScroll,
         natalScroll,
     }
-    local function CriarBotaoFarmScroll(parent, texto, order)
-        local btn = Utils.CreateTextButton(parent, {
-            LayoutOrder = order,
-            Size = UDim2.new(1, -6, 0, 32),
-            BackgroundColor3 = Color3.fromRGB(14, 14, 14),
-            BorderSizePixel = 0,
-            Text = texto .. ": OFF 🔴",
-            TextColor3 = Color3.fromRGB(205, 205, 205),
-            Font = Enum.Font.GothamBold,
-            TextSize = 12,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            CornerRadius = UDim.new(0, 2),
-        })
-        local stroke = Instance.new("UIStroke", btn)
-        stroke.Color = Color3.fromRGB(42, 42, 42)
-        stroke.Thickness = 1
-        btn.MouseEnter:Connect(function()
-            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(35, 10, 10)}):Play()
-            TweenService:Create(stroke, TweenInfo.new(0.12), {Color = Color3.fromRGB(215, 50, 50)}):Play()
-        end)
-        btn.MouseLeave:Connect(function()
-            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(14, 14, 14)}):Play()
-            TweenService:Create(stroke, TweenInfo.new(0.12), {Color = Color3.fromRGB(42, 42, 42)}):Play()
-        end)
-        return btn
-    end
 
     local btnNatalAutoBoss = CriarBotaoFarmScroll(natalScroll, "MATAR BOSSES DE NATAL ⚔️", 2)
     local btnNatalBossConfig = CriarBotaoFarmScroll(natalScroll, "ESCOLHER BOSS NATAL ⚙️", 3)
