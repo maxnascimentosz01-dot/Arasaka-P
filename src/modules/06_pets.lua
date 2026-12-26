@@ -1,9 +1,3 @@
-    end
-        Utils.PerfEnd("TELEPORTES_UI")
-    end
-    Core:RegisterModule("Teleports", Teleports)
-    local teleOk, teleErr = Core:StartModule("Teleports")
-    if not teleOk then warn("[ARASAKA][MODULE:Teleports] Falha:", teleErr) end
     function Pets:Init()
         Utils.PerfBegin("PETS_UI")
     local petScroll = Instance.new("ScrollingFrame", tabPets)
@@ -547,3 +541,9 @@
         end
     end)
     paintAutoSell()
+
+        Utils.PerfEnd("PETS_UI")
+    end
+    Core:RegisterModule("Pets", Pets)
+    local petsOk, petsErr = Core:StartModule("Pets")
+    if not petsOk then warn("[ARASAKA][MODULE:Pets] Falha:", petsErr) end
