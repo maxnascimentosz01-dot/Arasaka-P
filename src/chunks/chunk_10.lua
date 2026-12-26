@@ -1,3 +1,4 @@
+                    Core:SetBossInverted("EnchantQuest", false)
                     setQuestNoclip(false)
                     if not boss then
                         setStatus("Arcane Slayer // boss ausente // retornando ao treino")
@@ -1242,4 +1243,3 @@ local mounted = humanoid.SeatPart ~= nil or character:GetAttribute("MachineStand
         end
         sellActive = not sellActive
         paintAutoSell()
-        if not sellActive then
