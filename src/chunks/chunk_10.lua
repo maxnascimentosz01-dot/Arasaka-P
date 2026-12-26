@@ -1,3 +1,8 @@
+                    end)
+                    task.wait(0.1)
+                else
+                    -- The boss despawned or the character is temporarily unavailable.
+                    -- Do not hold the farm pause for the entire combat deadline.
                     Core:SetBossInverted("EnchantQuest", false)
                     setQuestNoclip(false)
                     if not boss then
@@ -1238,8 +1243,3 @@ local mounted = humanoid.SeatPart ~= nil or character:GetAttribute("MachineStand
     btnAutoSell.Activated:Connect(function()
         playClickSound()
         if not sellActive and selectedCount(sellPetNames) + selectedCount(sellAuraNames) == 0 then
-            setSellStatus("escolha pelo menos um pet ou uma aura antes de ativar.")
-            return
-        end
-        sellActive = not sellActive
-        paintAutoSell()
