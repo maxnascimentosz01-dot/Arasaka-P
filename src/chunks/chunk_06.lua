@@ -1,3 +1,4 @@
+                                else
                                     local confirmed = false
                                     local deadline = os.clock() + 1.5
                                     while Core:IsAlive() and natalShop.Enabled and natalShop.Generation == generation and os.clock() < deadline do
@@ -1242,4 +1243,3 @@
             end)
         end
         local btnSaveAndStart = Instance.new("TextButton", mainFrame)
-        btnSaveAndStart.Name="RebirthConfirmButton"
