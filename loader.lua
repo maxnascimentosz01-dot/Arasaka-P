@@ -60,4 +60,3 @@ local ok, runErr = xpcall(fn, debug.traceback)
 if not ok then
     warn("[ArasakaBoot] Runtime error: " .. tostring(runErr))
 end
-PY
