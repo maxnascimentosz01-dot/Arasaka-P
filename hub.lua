@@ -1,4 +1,4 @@
--- Arasaka Hub GUI - entry file (Premium)
+-- Arasaka Hub GUI - entry file (Premium) - chain v2
 -- Cada arquivo de aba roda no mesmo ambiente global e chama o proximo pelo __ARASAKA_CHAIN.
 
 local __env = (type(getgenv) == "function" and getgenv()) or _G
