@@ -1,4 +1,5 @@
     function Farms:Init()
+    do
 (function()
     local recent,previous={},{}
     local function stats(p)
@@ -4018,6 +4019,7 @@ end
             end
         end))
     end
+    end
     local farmPauseSnapshot = nil
     local questReturnContext=nil
     RestoreQuestFarmContext=function(shouldAbort)
@@ -4188,3 +4190,9 @@ end
             "Farms.AutoReps", "Farms.AutoUnified", "Farms.TrainingWatchdog", "Farms.Overlord",
             "Farms.FarmOp", "Farms.MainStrengthOp", "Farms.BossDamage", "Farms.BossPosition", "Farms.BossAttack", "Farms.BossSupervisor"
         }) do
+            Core:StopWorker(workerName)
+        end
+    end
+    Core:RegisterModule("Farms", Farms)
+    local farmsOk, farmsErr = Core:StartModule("Farms")
+    if not farmsOk then warn("[ARASAKA][MODULE:Farms] Falha:", farmsErr) end
