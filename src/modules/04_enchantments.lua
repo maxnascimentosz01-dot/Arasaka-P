@@ -1928,7 +1928,3 @@ end
             pcall(Enchantments.StopAutoQuest)
         end
         Core:StopWorker("Enchantments.AutoQuest")
-    end
-    Core:RegisterModule("Enchantments", Enchantments)
-    local enchantOk, enchantErr = Core:StartModule("Enchantments")
-    if not enchantOk then warn("[ARASAKA][MODULE:Enchantments] Falha:", enchantErr) end
