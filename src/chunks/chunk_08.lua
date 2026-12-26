@@ -1,3 +1,8 @@
+    bossTeamStatus.Text="Time de dano automático // ao terminar, restaura o time e o treino anteriores."
+    local function restoreBossFarm(abort)
+        if Core.BossEventMode=="Natal" then return true end
+        if DamageTeam.Snapshot then return DamageTeam.Restore(abort)end
+        return RestoreFarmContext(abort)
     end
 
     local bossSequence={Mode=nil,Signature=nil,Keys={},Index=1,Candidate=nil}
@@ -1238,8 +1243,3 @@
         qLayout.SortOrder = Enum.SortOrder.LayoutOrder
         -- Same native canvas sizing used by the donation/visual lists. Do not
         -- put scaled AbsoluteContentSize pixels into logical CanvasSize offsets.
-        local padding = Instance.new("UIPadding", questScroll)
-        padding.PaddingBottom = UDim.new(0, 20)
-        ;(function()
--- Exact-instance pet selection and server-confirmed sequential enchant spins.
-local PetAutoSpin = {}
