@@ -1,3 +1,4 @@
+        if not sellActive then
             Core:StopWorker("UI.AutoSellPets")
             setSellStatus("parado. Pedidos enviados nesta sessão: " .. sentPetsTotal .. " pets e " .. sentAurasTotal .. " auras.")
             return
@@ -1242,4 +1243,3 @@ end)()
                 ResumeFarmsAfterQuest()
             else
                 Core.HarvestActionBusy=false
-            end
