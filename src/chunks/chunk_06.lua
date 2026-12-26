@@ -1,3 +1,9 @@
+                                local ok, err = pcall(function()
+                                    firesignal(button.Activated)
+                                end)
+                                if not ok then
+                                    natalShopStatus.Text = "Status: falha ao acionar a compra de " .. itemName .. "."
+                                    warn("[ARASAKA NATAL SHOP]", err)
                                 else
                                     local confirmed = false
                                     local deadline = os.clock() + 1.5
@@ -69,7 +75,6 @@
         natalScroll,
     }
     local function CriarBotaoFarmScroll(parent, texto, order)
-        createNatalLightsAutoButton()
         local btn = Utils.CreateTextButton(parent, {
             LayoutOrder = order,
             Size = UDim2.new(1, -6, 0, 32),
@@ -1238,8 +1243,3 @@
                 local options = GetAvailablePetsForSlot(customRebirthSlots, i)
                 AbrirMenuSelecao("Slot " .. i .. " - Time Rebirth", options, function(val)
                     customRebirthSlots[i] = val
-                    btnSlotRebirth.Text = "Rb. S" .. i .. ": " .. CustomPetIdentity.label(val)
-                end)
-            end)
-        end
-        local btnSaveAndStart = Instance.new("TextButton", mainFrame)
