@@ -1,9 +1,3 @@
-        Utils.PerfEnd("OUTROS_UI")
-    end
-    Core:RegisterModule("System", System)
-    local systemOk, systemErr = Core:StartModule("System")
-    if not systemOk then warn("[ARASAKA][MODULE:System] Falha:", systemErr) end
-    local SystemUIModule = { Name = "SystemUI" }
     function SystemUIModule:Init()
         local minimizado = false
         local TAMANHO_NORMAL = isMobileUI and UDim2.new(0, 720, 0, 520) or UDim2.new(0, 820, 0, 520)
@@ -241,3 +235,53 @@
     function SystemUIModule:Stop()
         Core:StopWorker("UI.BossDamageHud")
         if self.HudGui then
+            pcall(function() self.HudGui:Destroy() end)
+            self.HudGui = nil
+        end
+        Core:CleanupOwner("SystemUI")
+    end
+    if Core then
+        Core:RegisterModule("SystemUI", SystemUIModule)
+        local okSystem, errSystem = Core:StartModule("SystemUI")
+        if not okSystem then
+            warn("[ARASAKA][MODULE:SystemUI] Falha:", errSystem)
+        end
+    else
+        SystemUIModule:Init()
+    end
+end
+function UI:Stop()
+    for _, workerName in ipairs({
+        "UI.DashboardStats", "UI.Calculator",
+        "UI.FortuneWheel", "UI.Consumables", "UI.BossDamageHud",
+        "UI.Donations.Refresh", "UI.Donations.Send", "Enchantments.PetAutoSpin",
+    }) do
+        Core:StopWorker(workerName)
+    end
+    for _, moduleName in ipairs({"ProcessPanel", "Dashboard", "SystemUI"}) do
+        if Core:IsRunning(moduleName) then
+            Core:StopModule(moduleName)
+        end
+    end
+    for _, owner in ipairs({"ChatLoader", "NotificacoesUniversais", "Farms.ContextCapture", "Donations", "PetAutoSpin", "UI"}) do
+        Core:CleanupOwner(owner)
+    end
+    if self.ScreenGui then
+        pcall(function() self.ScreenGui:Destroy() end)
+        self.ScreenGui = nil
+    end
+    for _, guiName in ipairs({"ArasakaNotificationGui", "ArasakaPersistentHUD"}) do
+        local gui = targetGui:FindFirstChild(guiName)
+        if gui then pcall(function() gui:Destroy() end) end
+    end
+end
+ProcessControlModule = {
+    Name = "ProcessControl"
+}
+function ProcessControlModule:StopAllManagedWorkers()
+    Core:StopAllWorkers()
+     
+end
+function ProcessControlModule:GetSnapshot()
+    return Core:GetWorkerSnapshot()
+end
