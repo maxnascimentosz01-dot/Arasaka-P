@@ -1,3 +1,4 @@
+        btnSaveAndStart.Name="RebirthConfirmButton"
         btnSaveAndStart.Size = UDim2.new(1, -24, 0, 52)
         btnSaveAndStart.Position = UDim2.new(0, 12, 1, -72)
         btnSaveAndStart.TextWrapped=true;btnSaveAndStart.Active=true
@@ -1242,4 +1243,3 @@ end
         if Core.BossEventMode=="Natal" then return true end
         if DamageTeam.Snapshot then return DamageTeam.Restore(abort)end
         return RestoreFarmContext(abort)
-    end
