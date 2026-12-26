@@ -1,3 +1,8 @@
+                    btnSlotRebirth.Text = "Rb. S" .. i .. ": " .. CustomPetIdentity.label(val)
+                end)
+            end)
+        end
+        local btnSaveAndStart = Instance.new("TextButton", mainFrame)
         btnSaveAndStart.Name="RebirthConfirmButton"
         btnSaveAndStart.Size = UDim2.new(1, -24, 0, 52)
         btnSaveAndStart.Position = UDim2.new(0, 12, 1, -72)
@@ -1238,8 +1243,3 @@ end
     local normalBossConfig={}
     pcall(function()normalBossConfig=require(ReplicatedStorage.shared.config.BossEventConfig)end)
     local function updateDamageTeamButton()DamageTeam.Enabled=true end
-    bossTeamStatus.Text="Time de dano automático // ao terminar, restaura o time e o treino anteriores."
-    local function restoreBossFarm(abort)
-        if Core.BossEventMode=="Natal" then return true end
-        if DamageTeam.Snapshot then return DamageTeam.Restore(abort)end
-        return RestoreFarmContext(abort)
