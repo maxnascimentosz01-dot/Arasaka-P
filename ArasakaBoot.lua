@@ -5093,7 +5093,7 @@ end)()
     -- Shared with Enchantments: these helpers must outlive Farms:Init's scope.
     local getBossTargetForFarm, equipPunch, queueBossWeight
     function Farms:Init()
-    repeat
+(function()
     local recent,previous={},{}
     local function stats(p)
         local ls=p:FindFirstChild("leaderstats");local result={}
@@ -5278,6 +5278,7 @@ end)()
             if alive()and(not abort or not abort())and report then report("Local restaurado; ganhos de treino ainda não confirmados.")end
         end)
     end
+end)()
 
         Utils.PerfBegin("FARMS_UI")
         local MAX_EQUIPPED_PETS = 13 
@@ -9270,7 +9271,6 @@ end
          
     end
         Utils.PerfEnd("FARMS_UI")
-    until true
     end
     function Farms:Stop()
         Core:StopWorker("Farms.PackPetStatus")
