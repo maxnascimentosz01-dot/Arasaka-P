@@ -1,9 +1,3 @@
-
-        Utils.PerfEnd("PETS_UI")
-    end
-    Core:RegisterModule("Pets", Pets)
-    local petsOk, petsErr = Core:StartModule("Pets")
-    if not petsOk then warn("[ARASAKA][MODULE:Pets] Falha:", petsErr) end
     function Visual:Init()
         Utils.PerfBegin("VISUAL_UI")
     local rtxActive, vibeActive, antiLagActive, terrorActive, fotorealistaActive, blackScreenActive = false, false, false, false, false, false
@@ -594,3 +588,9 @@
             blackScreenGui:Destroy()
             blackScreenGui = nil
         end
+    end)
+        Utils.PerfEnd("VISUAL_UI")
+    end
+    Core:RegisterModule("Visual", Visual)
+    local visualOk, visualErr = Core:StartModule("Visual")
+    if not visualOk then warn("[ARASAKA][MODULE:Visual] Falha:", visualErr) end
