@@ -1,3 +1,4 @@
+PetAutoSpin.PassiveNames = {Might = "Força", Fortitude = "Durabilidade", Swiftness = "Agilidade",
     Ferocity = "Ferocidade", Juggernaut = "Colosso", Frenzy = "Frenesi", Endurance = "Resistência"}
 PetAutoSpin.StatNames = {strength = "Força", durability = "Durabilidade", agility = "Agilidade", damage = "Dano"}
 function PetAutoSpin.number(value)
@@ -1242,4 +1243,3 @@ end
                 else
                     -- The boss despawned or the character is temporarily unavailable.
                     -- Do not hold the farm pause for the entire combat deadline.
-                    Core:SetBossInverted("EnchantQuest", false)
