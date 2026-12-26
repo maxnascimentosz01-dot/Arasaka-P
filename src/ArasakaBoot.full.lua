@@ -5093,6 +5093,7 @@ end)()
     -- Shared with Enchantments: these helpers must outlive Farms:Init's scope.
     local getBossTargetForFarm, equipPunch, queueBossWeight
     function Farms:Init()
+    do
 (function()
     local recent,previous={},{}
     local function stats(p)
@@ -9111,6 +9112,7 @@ end
                 end)
             end
         end))
+    end
     end
     local farmPauseSnapshot = nil
     local questReturnContext=nil
