@@ -1,3 +1,18 @@
+            pcall(function() self.HudGui:Destroy() end)
+            self.HudGui = nil
+        end
+        Core:CleanupOwner("SystemUI")
+    end
+    if Core then
+        Core:RegisterModule("SystemUI", SystemUIModule)
+        local okSystem, errSystem = Core:StartModule("SystemUI")
+        if not okSystem then
+            warn("[ARASAKA][MODULE:SystemUI] Falha:", errSystem)
+        end
+    else
+        SystemUIModule:Init()
+    end
+end
 function UI:Stop()
     for _, workerName in ipairs({
         "UI.DashboardStats", "UI.Calculator",
