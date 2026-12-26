@@ -29,30 +29,27 @@ local function loadCode(src)
     end
     return nil, "no load function"
 end
-local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/src/modules/"
-local MODULES = {
-    "00_bootstrap.lua",
-    "01_calculator.lua",
-    "02_chat.lua",
-    "03_farms.lua",
-    "04_enchantments.lua",
-    "05_teleports.lua",
-    "06_pets.lua",
-    "07_visual.lua",
-    "08_system.lua",
-    "09_dashboard.lua",
-    "10_processpanel.lua",
-    "11_systemui.lua",
-    "12_tail.lua",
-}
-local src = ""
-for _, name in ipairs(MODULES) do
-    local body = httpGet(BASE .. name)
-    if type(body) ~= "string" or body == "" then
-        warn("[ArasakaBoot] Failed to fetch " .. name)
-        return
+-- Try single file first (avoids multiple requests)
+local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/"
+local src = httpGet(BASE .. "ArasakaBoot.lua")
+if type(src) ~= "string" or src == "" then
+    -- Fall back to modular loading
+    local MODULES = {
+        "src/modules/00_bootstrap.lua","src/modules/01_calculator.lua","src/modules/02_chat.lua",
+        "src/modules/03_farms.lua","src/modules/04_enchantments.lua","src/modules/05_teleports.lua",
+        "src/modules/06_pets.lua","src/modules/07_visual.lua","src/modules/08_system.lua",
+        "src/modules/09_dashboard.lua","src/modules/10_processpanel.lua","src/modules/11_systemui.lua",
+        "src/modules/12_tail.lua",
+    }
+    src = ""
+    for _, name in ipairs(MODULES) do
+        local body = httpGet(BASE .. name)
+        if type(body) ~= "string" or body == "" then
+            warn("[ArasakaBoot] Failed to fetch " .. name)
+            return
+        end
+        src = src .. body .. "\n"
     end
-    src = src .. body .. "\n"
 end
 local fn, err = loadCode(src)
 if not fn then
