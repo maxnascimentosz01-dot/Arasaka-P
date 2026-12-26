@@ -29,11 +29,9 @@ local function loadCode(src)
     end
     return nil, "no load function"
 end
--- Try single file first (avoids multiple requests)
 local BASE = "https://raw.githubusercontent.com/maxnascimentosz01-dot/Arasaka-P/main/"
 local src = httpGet(BASE .. "ArasakaBoot.lua")
 if type(src) ~= "string" or src == "" then
-    -- Fall back to modular loading
     local MODULES = {
         "src/modules/00_bootstrap.lua","src/modules/01_calculator.lua","src/modules/02_chat.lua",
         "src/modules/03_farms.lua","src/modules/04_enchantments.lua","src/modules/05_teleports.lua",
