@@ -1,3 +1,8 @@
+        local padding = Instance.new("UIPadding", questScroll)
+        padding.PaddingBottom = UDim.new(0, 20)
+        ;(function()
+-- Exact-instance pet selection and server-confirmed sequential enchant spins.
+local PetAutoSpin = {}
 PetAutoSpin.PassiveNames = {Might = "Força", Fortitude = "Durabilidade", Swiftness = "Agilidade",
     Ferocity = "Ferocidade", Juggernaut = "Colosso", Frenzy = "Frenesi", Endurance = "Resistência"}
 PetAutoSpin.StatNames = {strength = "Força", durability = "Durabilidade", agility = "Agilidade", damage = "Dano"}
@@ -1238,8 +1243,3 @@ end
                             and quest.Parent ~= nil and not isComplete(quest)
                             and not BossPriorityNow() and getBossPart() ~= nil
                             and os.clock() < questWorkDeadline
-                    end)
-                    task.wait(0.1)
-                else
-                    -- The boss despawned or the character is temporarily unavailable.
-                    -- Do not hold the farm pause for the entire combat deadline.
